@@ -1,0 +1,14 @@
+{
+  "app": {
+    "name": "CIC Student Aid",
+    "description": "Course material, exercises, student notes and mock exams for finals revision."
+  },
+  "home": { "comingSoon": "Finals revision material is coming soon." },
+  "courses": { "title": "Courses" },
+  "tabs": {
+    "material": "Material",
+    "exercises": "Exercises",
+    "notes": "Student Notes",
+    "exams": "Mock Exams"
+  }
+}
