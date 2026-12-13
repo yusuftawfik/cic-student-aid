@@ -1,0 +1,28 @@
+import { notFound } from "next/navigation";
+import { CourseFiles } from "@/components/owner/CourseFiles";
+import { findCourse, getCatalog, materialsOf } from "@/lib/data";
+import { isOwner } from "@/lib/owner-session";
+
+type Props = { params: Promise<{ slug: string }> };
+
+// A course as the owner sees it. Anyone without the owner cookie gets the normal "not found" page.
+export default async function OwnerCoursePage({ params }: Props) {
+  if (!(await isOwner())) notFound();
+
+  const { slug } = await params;
+  const catalog = await getCatalog();
+  const course = findCourse(catalog, slug);
+  if (!course) notFound();
+
+  return (
+    <CourseFiles
+      course={{ id: course.id, slug: course.slug, code: course.code, name: course.name }}
+      files={materialsOf(catalog, course.id).map(({ id, category, title, pageCount }) => ({
+        id,
+        category,
+        title,
+        pageCount,
+      }))}
+    />
+  );
+}

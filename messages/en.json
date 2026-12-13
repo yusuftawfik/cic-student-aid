@@ -3,12 +3,193 @@
     "name": "CIC Student Aid",
     "description": "Course material, exercises, student notes and mock exams for finals revision."
   },
-  "home": { "comingSoon": "Finals revision material is coming soon." },
-  "courses": { "title": "Courses" },
+  "courses": {
+    "title": "Courses",
+    "enrolled": "{count} Enrolled Courses",
+    "items": "{count} items",
+    "toggleDrawer": "Show or hide courses",
+    "empty": {
+      "title": "No courses yet",
+      "message": "Courses added by admins will appear here."
+    }
+  },
+  "course": {
+    "back": "Back to courses",
+    "documentMeta": "PDF • {count} pages",
+    "itemsOne": "1 item",
+    "download": "Download {title}",
+    "sections": {
+      "material": "Instructor lectures",
+      "exercises": "Exercises and test banks",
+      "notes": "Student notes",
+      "exams": "Mock exams"
+    },
+    "empty": {
+      "material": {
+        "title": "No material yet",
+        "message": "Lectures added by admins will appear here."
+      },
+      "exercises": {
+        "title": "No exercises yet",
+        "message": "Exercises and test banks added by admins will appear here."
+      },
+      "notes": {
+        "title": "No student notes yet",
+        "message": "Notes shared by admins will appear here."
+      },
+      "exams": {
+        "title": "No mock exams yet",
+        "message": "Mock exams added by admins will appear here."
+      }
+    }
+  },
+  "viewer": {
+    "back": "Back to course",
+    "pageOf": "{page} / {total}",
+    "previous": "Previous",
+    "next": "Next",
+    "loading": "Loading page",
+    "errorTitle": "Couldn’t open this PDF",
+    "errorMessage": "Check your connection and try again.",
+    "retry": "Try again"
+  },
   "tabs": {
     "material": "Material",
     "exercises": "Exercises",
     "notes": "Student Notes",
     "exams": "Mock Exams"
+  },
+  "footer": {
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "contact": "Contact"
+  },
+  "counts": {
+    "pdfOne": "1 PDF",
+    "pdfOther": "{count} PDFs",
+    "exerciseOne": "1 exercise",
+    "exerciseOther": "{count} exercises",
+    "examOne": "1 mock exam",
+    "examOther": "{count} mock exams"
+  },
+  "notFound": {
+    "title": "This page isn’t available",
+    "message": "The link may have changed or expired."
+  },
+  "errors": {
+    "title": "Something went wrong",
+    "message": "Please try again. If it keeps happening, come back in a few minutes.",
+    "retry": "Try again"
+  },
+  "owner": {
+    "admin": "Admin",
+    "titleCountOne": "1 Course",
+    "titleCount": "{count} Courses",
+    "listCountOne": "1 course",
+    "listCount": "{count} courses",
+    "filesOne": "1 file",
+    "files": "{count} files",
+    "addCourse": "Add course",
+    "addFile": "Add file",
+    "cancel": "Cancel",
+    "deleteCourseAria": "Delete course {name}",
+    "deleteFileAria": "Delete {title}",
+    "emptyCourses": {
+      "title": "No courses yet",
+      "message": "Add your first course so students have something to browse."
+    },
+    "signIn": {
+      "checking": "Signing in…",
+      "limitedTitle": "Too many attempts",
+      "limitedMessage": "Wait a few minutes, then open your link again.",
+      "errorTitle": "Couldn’t sign in",
+      "errorMessage": "Check your connection, then open your link again."
+    },
+    "errors": {
+      "unauthorized": "Your owner session has ended. Open your secret link again.",
+      "invalid": "Please check what you entered and try again.",
+      "not_found": "That item no longer exists. Refresh the page.",
+      "failed": "Something went wrong. Please try again."
+    },
+    "addCourseSheet": {
+      "title": "Add course",
+      "description": "Create a course for students to browse.",
+      "nameLabel": "Course name",
+      "codeLabel": "Course code",
+      "optional": "Optional",
+      "codePlaceholder": "e.g. CS 101",
+      "codeHint": "Leave blank if the course has no code.",
+      "submit": "Add course",
+      "saving": "Adding…"
+    },
+    "deleteCourse": {
+      "title": "Delete this course?",
+      "message": "“{name}” and all {count} of its files will be removed for everyone. This can’t be undone.",
+      "messageOne": "“{name}” and its 1 file will be removed for everyone. This can’t be undone.",
+      "messageNone": "“{name}” will be removed for everyone. This can’t be undone.",
+      "confirmLabel": "Type {code} to confirm",
+      "submit": "Delete course",
+      "deleting": "Deleting…"
+    },
+    "addFileSheet": {
+      "title": "Add file",
+      "description": "Choose where it goes, then pick a file.",
+      "section": "Section",
+      "file": "File",
+      "choose": "Tap to choose a file",
+      "hint": "PDF only · up to 50 MB",
+      "failTitle": "Can’t upload this file",
+      "failMessage": "Only PDF files up to 50 MB are supported.",
+      "unreadable": "This PDF couldn’t be read. Try a different file.",
+      "networkError": "The upload didn’t finish. Check your connection and try again.",
+      "meta": "PDF • {size} MB",
+      "progress": "{loaded} of {total} MB",
+      "remove": "Remove file",
+      "submit": "Upload file",
+      "uploading": "Uploading…"
+    },
+    "deleteFile": {
+      "title": "Delete this file?",
+      "message": "“{title}” will be removed from {section} for everyone. This can’t be undone.",
+      "submit": "Delete",
+      "deleting": "Deleting…"
+    }
+  },
+  "legal": {
+    "overline": "Legal • Updated 12 Dec 2026",
+    "privacy": {
+      "title": "Privacy",
+      "heading": "Your privacy",
+      "intro": null,
+      "sections": [
+        {
+          "title": "On your device",
+          "body": "No account needed. Your mock exam attempts and scores stay in this browser. We can’t see them, and neither can instructors or admins."
+        },
+        {
+          "title": "Counting users",
+          "body": "A random ID in your browser lets us count how many students use CIC Student Aid each week. It isn’t linked to your name, email or results."
+        },
+        {
+          "title": "Who runs this",
+          "body": "One student runs this site. Questions: tawfiky107@gmail.com"
+        }
+      ]
+    },
+    "terms": {
+      "title": "Terms & content",
+      "heading": "Terms & content",
+      "intro": "CIC Student Aid shares course materials with instructors’ approval, for study only. Please don’t re-upload or redistribute them.",
+      "sections": [
+        {
+          "title": "Who owns the content",
+          "body": "Lectures, exercises and mock exams belong to their authors and instructors. Student notes belong to the students who wrote them."
+        },
+        {
+          "title": "Remove something",
+          "body": "If you own something here, write to tawfiky107@gmail.com and an admin will remove it."
+        }
+      ]
+    }
   }
 }

@@ -1,0 +1,16 @@
+{
+  "name": "cic-pdfs",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-10",
+  // Served on workers.dev (no custom domain, and no r2.dev public bucket).
+  "workers_dev": true,
+  "preview_urls": false,
+  // Workers Caching (needs Wrangler 4.69 or newer). The Worker sets Cache-Control to one day.
+  "cache": { "enabled": true },
+  // Read-only in practice: the code only ever calls get() and head().
+  "r2_buckets": [{ "binding": "PDFS", "bucket_name": "cic-student-aid-pdfs" }],
+  "vars": {
+    // Sites allowed to read PDFs from the browser: the live site, and localhost for testing.
+    "ALLOWED_ORIGINS": "https://cic-student-aid.vercel.app,http://localhost:3000"
+  }
+}
