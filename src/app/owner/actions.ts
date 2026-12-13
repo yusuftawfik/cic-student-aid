@@ -3,18 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionError, ActionResult } from "@/lib/action-result";
-import { toDbCategory } from "@/lib/data";
+import { MAX_SECTION_NAME, MAX_SECTIONS_PER_COURSE } from "@/lib/limits";
 import { isOwner } from "@/lib/owner-session";
 import { deleteObjects, inspectUpload, MAX_PDF_BYTES, newPdfKey, PDF_KEY_PATTERN, presignPdfUpload } from "@/lib/r2";
+import { BUILT_IN_KINDS, dbCategoryOf, isSectionKind, toDbKind } from "@/lib/sections";
 import { slugify, UUID_PATTERN } from "@/lib/slug";
 import { supabase } from "@/lib/supabase";
-import type { Category } from "@/lib/types";
 
 // Everything the owner can change goes through this file. Anyone on the internet can call a
 // server action, so EVERY action starts by checking the signed owner cookie, then checks its input.
 
-const CATEGORIES: string[] = ["material", "exercises", "notes"] satisfies Category[];
-const isCategory = (value: unknown): value is Category => typeof value === "string" && CATEGORIES.includes(value);
 const isUuid = (value: unknown): value is string => typeof value === "string" && UUID_PATTERN.test(value);
 const cleanText = (value: unknown) => (typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "");
 
@@ -56,8 +54,16 @@ export async function createCourse(input: { name: string; code: string }): Promi
       let slug = base;
       for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
 
-      const inserted = await db.from("courses").insert({ slug, code: code || null, name });
+      const inserted = await db.from("courses").insert({ slug, code: code || null, name }).select("id").single();
       if (!inserted.error) {
+        // A new course starts with the four standard sections; the owner can change them afterwards.
+        const sections = await db.from("course_sections").insert(
+          BUILT_IN_KINDS.map((kind, position) => ({ course_id: inserted.data.id, kind: toDbKind(kind), position })),
+        );
+        if (sections.error) {
+          await db.from("courses").delete().eq("id", inserted.data.id); // don't leave a course with no tabs behind
+          throw sections.error;
+        }
         refreshStudentPages();
         return { ok: true, slug };
       }
@@ -113,13 +119,13 @@ export async function deleteCourse(input: { courseId: string; confirm: string })
 // Step 1 of an upload: check the request and hand the browser a one-time link to put the file in R2.
 export async function createUpload(input: {
   courseId: string;
-  category: string;
+  sectionId: string;
   size: number;
 }): Promise<ActionResult<{ url: string; key: string }>> {
   if (!(await isOwner())) return fail("unauthorized");
   if (
     !isUuid(input?.courseId) ||
-    !isCategory(input.category) ||
+    !isUuid(input?.sectionId) ||
     !Number.isInteger(input.size) ||
     input.size <= 0 ||
     input.size > MAX_PDF_BYTES
@@ -128,9 +134,16 @@ export async function createUpload(input: {
   }
 
   try {
-    const course = await supabase().from("courses").select("id").eq("id", input.courseId).maybeSingle();
-    if (course.error) throw course.error;
-    if (!course.data) return fail("not_found");
+    // The section must belong to this course, and mock exams don't take PDFs.
+    const section = await supabase()
+      .from("course_sections")
+      .select("id, kind")
+      .eq("id", input.sectionId)
+      .eq("course_id", input.courseId)
+      .maybeSingle();
+    if (section.error) throw section.error;
+    if (!section.data) return fail("not_found");
+    if (section.data.kind === "exams") return fail("invalid");
 
     const key = newPdfKey();
     return { ok: true, key, url: await presignPdfUpload(key, input.size) };
@@ -142,7 +155,7 @@ export async function createUpload(input: {
 // Step 2: the file is in R2. Check it really is there and really is a PDF, then list it.
 export async function finishUpload(input: {
   courseId: string;
-  category: string;
+  sectionId: string;
   key: string;
   title: string;
   pageCount: number;
@@ -152,7 +165,7 @@ export async function finishUpload(input: {
   const title = cleanText(input?.title);
   if (
     !isUuid(input?.courseId) ||
-    !isCategory(input.category) ||
+    !isUuid(input?.sectionId) ||
     typeof input.key !== "string" ||
     !PDF_KEY_PATTERN.test(input.key) ||
     !title ||
@@ -165,6 +178,16 @@ export async function finishUpload(input: {
   }
 
   try {
+    const section = await supabase()
+      .from("course_sections")
+      .select("id, kind")
+      .eq("id", input.sectionId)
+      .eq("course_id", input.courseId)
+      .maybeSingle();
+    if (section.error) throw section.error;
+    if (!section.data) return fail("not_found");
+    if (section.data.kind === "exams") return fail("invalid");
+
     const found = await inspectUpload(input.key);
     if (!found) return fail("not_found");
 
@@ -175,7 +198,8 @@ export async function finishUpload(input: {
 
     const inserted = await supabase().from("materials").insert({
       course_id: input.courseId,
-      category: toDbCategory(input.category),
+      section_id: input.sectionId,
+      category: dbCategoryOf(section.data.kind),
       title,
       r2_key: input.key,
       page_count: input.pageCount,
@@ -222,4 +246,75 @@ export async function deleteMaterial(input: { materialId: string; redirectTo?: s
     redirect(input.redirectTo);
   }
   return result;
+}
+
+/* ---------- Sections (the tabs of one course) ---------- */
+
+// Adds one of the standard sections back, or a custom one with the owner's own name.
+export async function addSection(input: { courseId: string; kind: string; name?: string }): Promise<ActionResult> {
+  if (!(await isOwner())) return fail("unauthorized");
+  if (!isUuid(input?.courseId) || !isSectionKind(input.kind)) return fail("invalid");
+
+  const custom = input.kind === "custom";
+  const name = custom ? cleanText(input.name) : null;
+  if (custom && (!name || name.length > MAX_SECTION_NAME)) return fail("invalid");
+
+  try {
+    const db = supabase();
+    const existing = await db.from("course_sections").select("kind, name, position").eq("course_id", input.courseId);
+    if (existing.error) throw existing.error;
+    const rows = (existing.data ?? []) as { kind: string; name: string | null; position: number }[];
+
+    if (rows.length >= MAX_SECTIONS_PER_COURSE) return fail("limit");
+    const kind = toDbKind(input.kind);
+    const duplicate = custom
+      ? rows.some((row) => row.kind === "custom" && row.name?.toLowerCase() === name?.toLowerCase())
+      : rows.some((row) => row.kind === kind);
+    if (duplicate) return fail("exists");
+
+    // New sections go at the end of the course's tabs.
+    const position = rows.reduce((highest, row) => Math.max(highest, row.position), -1) + 1;
+    const inserted = await db.from("course_sections").insert({ course_id: input.courseId, kind, name, position });
+    if (inserted.error) {
+      if (inserted.error.code === "23505") return fail("exists"); // two taps at once
+      if (inserted.error.code === "23503") return fail("not_found"); // the course is gone
+      throw inserted.error;
+    }
+
+    refreshStudentPages();
+    return { ok: true };
+  } catch (cause) {
+    return fail("failed", cause);
+  }
+}
+
+// Removes a section from its course, together with every file in it (also from R2).
+export async function deleteSection(input: { sectionId: string }): Promise<ActionResult> {
+  if (!(await isOwner())) return fail("unauthorized");
+  if (!isUuid(input?.sectionId)) return fail("invalid");
+
+  try {
+    const db = supabase();
+    const section = await db.from("course_sections").select("id").eq("id", input.sectionId).maybeSingle();
+    if (section.error) throw section.error;
+    if (!section.data) return fail("not_found");
+
+    // Database first, so students stop seeing it straight away.
+    const files = await db.from("materials").delete().eq("section_id", input.sectionId).select("r2_key");
+    if (files.error) throw files.error;
+    const removed = await db.from("course_sections").delete().eq("id", input.sectionId);
+    if (removed.error) throw removed.error;
+
+    // Then the PDFs in R2. If this fails the files are just unreachable leftovers; nobody sees them.
+    try {
+      await deleteObjects((files.data ?? []).map((row: { r2_key: string }) => row.r2_key));
+    } catch (cause) {
+      console.error("Section deleted, but some files could not be removed from R2:", describe(cause));
+    }
+
+    refreshStudentPages();
+    return { ok: true };
+  } catch (cause) {
+    return fail("failed", cause);
+  }
 }

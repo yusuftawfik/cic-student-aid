@@ -21,7 +21,7 @@ export function OwnerCourses({ courses }: { courses: OwnerCourse[] }) {
   const [deleting, setDeleting] = useState<OwnerCourse | null>(null);
 
   return (
-    <div className="mx-auto flex max-w-md flex-col">
+    <div className="mx-auto flex max-w-md flex-col sm:max-w-2xl">
       <header className="flex items-start justify-between gap-4 px-6 pt-14 pb-4">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="truncate font-serif text-display">{en.courses.title}</h1>

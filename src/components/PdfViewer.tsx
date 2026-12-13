@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 import en from "@messages/en.json";
-import { ChevronLeft, ChevronRight, CircleAlert } from "@/components/icons";
+import { ChevronLeft, ChevronRight, CircleAlert, Download } from "@/components/icons";
 import { EmptyState } from "@/components/EmptyState";
 import { DeleteFileButton } from "@/components/owner/DeleteFileButton";
 import { PageSkeleton, ViewerHeader } from "@/components/ViewerHeader";
@@ -14,7 +14,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   import.meta.url,
 ).toString();
 
-export default function PdfViewer({ title, url, pageCount, backHref, ownerDelete }: ViewerProps) {
+export default function PdfViewer({ title, url, downloadUrl, pageCount, backHref, ownerDelete }: ViewerProps) {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(pageCount);
   const [failed, setFailed] = useState(false);
@@ -39,9 +39,9 @@ export default function PdfViewer({ title, url, pageCount, backHref, ownerDelete
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col lg:max-w-none">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col sm:max-w-2xl lg:max-w-none">
       <ViewerHeader title={title} backHref={backHref} page={failed ? undefined : { current, total }} />
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-2 pb-32 lg:max-w-[720px] lg:px-0">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-2 pb-32 sm:max-w-2xl lg:max-w-[720px] lg:px-0">
         <div ref={areaRef} className={`flex flex-1 flex-col ${failed ? "justify-center" : ""}`}>
           {failed ? (
             <EmptyState
@@ -90,40 +90,49 @@ export default function PdfViewer({ title, url, pageCount, backHref, ownerDelete
           )}
         </div>
       </main>
-      {/* Students get the bar only while a PDF is showing. The owner always gets it, so a
-          broken file can still be deleted. */}
-      {(!failed || ownerDelete) && (
-        <nav
-          aria-label={en.viewer.pageOf.replace("{page}", String(current)).replace("{total}", String(total))}
-          className="pointer-events-none fixed inset-x-0 bottom-0 flex justify-center pb-[max(2rem,env(safe-area-inset-bottom))]"
-        >
-          <div className="animate-enter pointer-events-auto flex items-center gap-2 rounded-xl border border-line bg-surface p-2 shadow-floating">
-            {!failed && (
-              <>
-                <button
-                  type="button"
-                  disabled={current <= 1}
-                  onClick={() => goTo(current - 1)}
-                  className="pressable flex h-12 items-center justify-center gap-2 rounded-button px-4 text-label text-fg disabled:text-fg-disabled"
-                >
-                  <ChevronLeft />
-                  {en.viewer.previous}
-                </button>
-                <button
-                  type="button"
-                  disabled={current >= total}
-                  onClick={() => goTo(current + 1)}
-                  className="pressable flex h-12 items-center justify-center gap-2 rounded-button bg-accent px-6 text-label text-fg-on-accent disabled:bg-muted disabled:text-fg-disabled"
-                >
-                  {en.viewer.next}
-                  <ChevronRight />
-                </button>
-              </>
-            )}
-            {ownerDelete && <DeleteFileButton title={title} {...ownerDelete} />}
-          </div>
-        </nav>
-      )}
+      {/* The bar is always there: if a PDF can't be shown, the download button still works,
+          and the owner can still delete a broken file. */}
+      <nav
+        aria-label={en.viewer.pageOf.replace("{page}", String(current)).replace("{total}", String(total))}
+        className="pointer-events-none fixed inset-x-0 bottom-0 flex justify-center px-3 pb-[max(2rem,env(safe-area-inset-bottom))]"
+      >
+        <div className="animate-enter pointer-events-auto flex max-w-full items-center gap-2 rounded-xl border border-line bg-surface p-2 shadow-floating">
+          {!failed && (
+            <>
+              <button
+                type="button"
+                disabled={current <= 1}
+                onClick={() => goTo(current - 1)}
+                aria-label={en.viewer.previous}
+                className="pressable flex h-12 items-center justify-center gap-2 rounded-button px-3 text-label text-fg min-[400px]:px-4 disabled:text-fg-disabled"
+              >
+                <ChevronLeft />
+                {/* Small phones get just the arrow, so the bar still fits next to the other buttons. */}
+                <span className="hidden min-[400px]:inline">{en.viewer.previous}</span>
+              </button>
+              <button
+                type="button"
+                disabled={current >= total}
+                onClick={() => goTo(current + 1)}
+                aria-label={en.viewer.next}
+                className="pressable flex h-12 items-center justify-center gap-2 rounded-button bg-accent px-4 text-label text-fg-on-accent min-[400px]:px-6 disabled:bg-muted disabled:text-fg-disabled"
+              >
+                <span className="hidden min-[400px]:inline">{en.viewer.next}</span>
+                <ChevronRight />
+              </button>
+            </>
+          )}
+          <a
+            href={downloadUrl}
+            download={`${title}.pdf`}
+            aria-label={en.course.download.replace("{title}", title)}
+            className="pressable flex size-12 shrink-0 items-center justify-center rounded-button border border-line text-icon-secondary hover:bg-muted hover:text-icon"
+          >
+            <Download />
+          </a>
+          {ownerDelete && <DeleteFileButton title={title} {...ownerDelete} />}
+        </div>
+      </nav>
     </div>
   );
 }

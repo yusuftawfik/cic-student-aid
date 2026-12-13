@@ -47,6 +47,14 @@ export const Menu = ({ className }: IconProps) => (
   <Icon d={["M4 12H20", "M4 6H20", "M4 18H20"]} className={className} />
 );
 
+// Three sliders: the owner's "edit sections" button.
+export const Settings = ({ className }: IconProps) => (
+  <Icon
+    className={className}
+    d={["M21 4H14", "M10 4H3", "M21 12H12", "M8 12H3", "M21 20H16", "M12 20H3", "M14 2V6", "M8 10V14", "M16 18V22"]}
+  />
+);
+
 export const CircleAlert = ({ className }: IconProps) => (
   <Icon
     className={className}

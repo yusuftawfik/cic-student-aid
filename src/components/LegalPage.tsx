@@ -25,10 +25,10 @@ function withMailLinks(text: string) {
 // It reuses the viewer's header, so the back button and spacing match the other screens.
 export function LegalPage({ content }: { content: LegalContent }) {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col lg:max-w-none">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col sm:max-w-2xl lg:max-w-none">
       <ViewerHeader title={content.title} backHref="/" backLabel={en.course.back} />
-      <main className="mx-auto w-full max-w-md px-6 pt-2 pb-6 lg:max-w-[720px] lg:px-0 lg:pb-12">
-        <article className="animate-enter flex flex-col gap-6 overflow-clip rounded-sm border border-line bg-surface p-8">
+      <main className="mx-auto w-full max-w-md px-6 pt-2 pb-6 sm:max-w-2xl lg:max-w-[720px] lg:px-0 lg:pb-12">
+        <article className="animate-enter flex flex-col gap-6 overflow-clip break-words rounded-sm border border-line bg-surface p-5 min-[400px]:p-8">
           <div className="flex flex-col gap-2">
             <p className="text-overline uppercase">{en.legal.overline}</p>
             <h2 className="font-serif text-doc-title">{content.heading}</h2>

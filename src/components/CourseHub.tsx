@@ -1,27 +1,26 @@
 import en from "@messages/en.json";
 import { BackButton } from "@/components/BackButton";
-import { CourseTabs, type TabKey } from "@/components/CourseTabs";
+import { CourseTabs } from "@/components/CourseTabs";
 import { MenuButton } from "@/components/DesktopShell";
 import { PdfPrefetch } from "@/components/PdfPrefetch";
 import { DocumentRow } from "@/components/DocumentRow";
 import { EmptyState } from "@/components/EmptyState";
 import { FileNotes, FilePdf } from "@/components/icons";
 import { itemsLabel } from "@/lib/counts";
-import type { Course, Material } from "@/lib/types";
+import { sectionEmpty, sectionHeading, sectionTitle } from "@/lib/sections";
+import type { Course, Material, Section } from "@/lib/types";
 
-const tabKeys: TabKey[] = ["material", "exercises", "notes", "exams"];
-
-function Panel({ course, materials, tab }: { course: Course; materials: Material[]; tab: TabKey }) {
+function Panel({ course, materials, section }: { course: Course; materials: Material[]; section: Section }) {
   // Mock exams arrive in Phase 4, so that tab has nothing to list yet.
-  const docs = tab === "exams" ? [] : materials.filter((material) => material.category === tab);
+  const docs = section.kind === "exams" ? [] : materials.filter((material) => material.sectionId === section.id);
 
   if (docs.length === 0) {
-    const empty = en.course.empty[tab];
+    const empty = sectionEmpty(section);
     const icon =
-      tab === "material" || tab === "exercises" ? (
-        <FilePdf className="text-icon-accent" />
-      ) : (
+      section.kind === "notes" || section.kind === "exams" ? (
         <FileNotes className="text-icon-accent" />
+      ) : (
+        <FilePdf className="text-icon-accent" />
       );
     return <EmptyState icon={icon} title={empty.title} message={empty.message} />;
   }
@@ -29,14 +28,14 @@ function Panel({ course, materials, tab }: { course: Course; materials: Material
   return (
     <>
       <p className="text-small text-fg-secondary">
-        {en.course.sections[tab]} · {itemsLabel(docs.length)}
+        {sectionHeading(section)} · {itemsLabel(docs.length)}
       </p>
       {/* One column on phones. On desktop the rows sit in a grid, as many 432px columns as fit. */}
-      <ul className="grid gap-4 lg:grid-cols-[repeat(auto-fill,27rem)]">
+      <ul className="grid grid-cols-1 gap-4 lg:grid-cols-[repeat(auto-fill,27rem)]">
         {docs.map((doc, index) => (
           <li
             key={doc.id}
-            className="animate-enter"
+            className="animate-enter min-w-0"
             style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
           >
             <DocumentRow material={doc} courseSlug={course.slug} />
@@ -47,17 +46,26 @@ function Panel({ course, materials, tab }: { course: Course; materials: Material
   );
 }
 
-// A course's title and its four tabs. Used by the course page on every screen size,
-// and by the home page on desktop, where the first course is open beside the drawer.
-export function CourseHub({ course, materials }: { course: Course; materials: Material[] }) {
-  const tabs = tabKeys.map((key) => ({
-    key,
-    label: en.tabs[key],
-    panel: <Panel course={course} materials={materials} tab={key} />,
+// A course's title and its tabs. Every course has its own tabs (the owner picks them).
+// Used by the course page on every screen size, and by the home page on desktop,
+// where the first course is open beside the drawer.
+export function CourseHub({
+  course,
+  sections,
+  materials,
+}: {
+  course: Course;
+  sections: Section[];
+  materials: Material[];
+}) {
+  const tabs = sections.map((section) => ({
+    key: section.id,
+    label: sectionTitle(section),
+    panel: <Panel course={course} materials={materials} section={section} />,
   }));
 
   return (
-    <div className="mx-auto flex max-w-md flex-col lg:max-w-none">
+    <div className="mx-auto flex max-w-md flex-col sm:max-w-2xl lg:max-w-none">
       <header className="flex items-center gap-4 px-6 pt-14 pb-4 lg:gap-6 lg:p-12 lg:pb-8">
         <BackButton className="lg:hidden" />
         <MenuButton />
@@ -67,7 +75,15 @@ export function CourseHub({ course, materials }: { course: Course; materials: Ma
         </div>
       </header>
       <main className="flex flex-col gap-4 px-6 pt-2 pb-6 lg:gap-8 lg:px-12 lg:pt-0 lg:pb-12">
-        <CourseTabs tabs={tabs} />
+        {tabs.length > 0 ? (
+          <CourseTabs tabs={tabs} />
+        ) : (
+          <EmptyState
+            icon={<FilePdf className="text-icon-accent" />}
+            title={en.course.noSections.title}
+            message={en.course.noSections.message}
+          />
+        )}
         <PdfPrefetch />
       </main>
     </div>

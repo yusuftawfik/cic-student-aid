@@ -13,7 +13,7 @@ export function ViewerHeader({ title, backHref, backLabel = en.viewer.back, page
   return (
     <header className="flex items-center gap-4 px-6 pt-14 pb-4 lg:px-12 lg:py-6">
       <BackButton href={backHref} label={backLabel} />
-      <h1 className="min-w-0 flex-1 truncate text-title">{title}</h1>
+      <h1 className="min-w-0 flex-1 break-words text-title">{title}</h1>
       {page && (
         <span
           aria-live="polite"

@@ -4,7 +4,7 @@ import en from "@messages/en.json";
 import { CourseHub } from "@/components/CourseHub";
 import { CoursesDrawer } from "@/components/CoursesDrawer";
 import { DesktopShell } from "@/components/DesktopShell";
-import { findCourse, getCatalog, materialsOf } from "@/lib/data";
+import { findCourse, getCatalog, materialsOf, sectionsOf } from "@/lib/data";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -29,7 +29,11 @@ export default async function CoursePage({ params }: Props) {
 
   return (
     <DesktopShell drawer={<CoursesDrawer catalog={catalog} activeSlug={course.slug} />}>
-      <CourseHub course={course} materials={materialsOf(catalog, course.id)} />
+      <CourseHub
+        course={course}
+        sections={sectionsOf(catalog, course.id)}
+        materials={materialsOf(catalog, course.id)}
+      />
     </DesktopShell>
   );
 }

@@ -3,14 +3,14 @@
 import { useState, type ReactNode } from "react";
 import { SegmentedControl } from "@/components/SegmentedControl";
 
-export type TabKey = "material" | "exercises" | "notes" | "exams";
-
-type Tab = { key: TabKey; label: string; panel: ReactNode };
+type Tab = { key: string; label: string; panel: ReactNode };
 
 // Only the tab switching runs in the browser. Every panel is built on the server
 // and passed in, so the page stays static and no data is fetched here.
 export function CourseTabs({ tabs }: { tabs: Tab[] }) {
-  const [active, setActive] = useState<TabKey>(tabs[0].key);
+  const [picked, setPicked] = useState<string>(tabs[0].key);
+  // If the owner removed the tab that was open, fall back to the first one.
+  const active = tabs.some((tab) => tab.key === picked) ? picked : tabs[0].key;
 
   return (
     <>
@@ -18,7 +18,7 @@ export function CourseTabs({ tabs }: { tabs: Tab[] }) {
         kind="tabs"
         options={tabs.map(({ key, label }) => ({ key, label }))}
         value={active}
-        onChange={setActive}
+        onChange={setPicked}
         className="lg:w-[520px] lg:max-w-full"
       />
       {tabs.map((tab) => (

@@ -9,20 +9,30 @@ import { errorText, inputClass, primaryButton, secondaryButton } from "@/compone
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { MAX_PDF_BYTES } from "@/lib/limits";
 import { countPdfPages } from "@/lib/pdf-pages";
-import type { Category } from "@/lib/types";
+import { sectionTitle } from "@/lib/sections";
+import type { Section } from "@/lib/types";
 import { megabytes, putFile, titleFromFileName } from "@/lib/upload-client";
 
 // An error whose text is already meant for the owner to read.
 class UploadProblem extends Error {}
 
-const sections: Category[] = ["material", "exercises", "notes"];
-
 // Figma "Add file": pick a section, pick a PDF, watch it upload.
 // The three steps are: count the pages here, send the file straight to R2, then list it.
-export function AddFileSheet({ courseId, initialCategory, onClose }: { courseId: string; initialCategory: Category; onClose: () => void }) {
+// `sections` are the ones in this course that take files (not mock exams).
+export function AddFileSheet({
+  courseId,
+  sections,
+  initialSectionId,
+  onClose,
+}: {
+  courseId: string;
+  sections: Section[];
+  initialSectionId: string;
+  onClose: () => void;
+}) {
   const t = en.owner.addFileSheet;
   const titleId = useId();
-  const [category, setCategory] = useState<Category>(initialCategory);
+  const [sectionId, setSectionId] = useState<string>(initialSectionId);
   const [file, setFile] = useState<File | null>(null);
   // The name students see. It starts as the file's own name and the owner can change it.
   const [title, setTitle] = useState("");
@@ -68,7 +78,7 @@ export function AddFileSheet({ courseId, initialCategory, onClose }: { courseId:
       }
       checkpoint();
 
-      const created = await createUpload({ courseId, category, size: file.size });
+      const created = await createUpload({ courseId, sectionId, size: file.size });
       if (!created.ok) throw new UploadProblem(errorText(created.error));
       checkpoint();
 
@@ -79,7 +89,7 @@ export function AddFileSheet({ courseId, initialCategory, onClose }: { courseId:
 
       const done = await finishUpload({
         courseId,
-        category,
+        sectionId,
         key: created.key,
         title,
         pageCount,
@@ -121,9 +131,9 @@ export function AddFileSheet({ courseId, initialCategory, onClose }: { courseId:
           <SegmentedControl
             kind="choice"
             label={t.section}
-            options={sections.map((key) => ({ key, label: en.tabs[key] }))}
-            value={category}
-            onChange={setCategory}
+            options={sections.map((section) => ({ key: section.id, label: sectionTitle(section) }))}
+            value={sectionId}
+            onChange={setSectionId}
             disabled={busy}
           />
         </div>
@@ -150,7 +160,7 @@ export function AddFileSheet({ courseId, initialCategory, onClose }: { courseId:
                   <FilePdf className="text-icon-accent" />
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="truncate text-headline">{file.name}</span>
+                  <span className="break-words text-headline">{file.name}</span>
                   <span className="text-small text-fg-secondary">
                     {busy
                       ? t.progress.replace("{loaded}", megabytes(loaded)).replace("{total}", megabytes(file.size))

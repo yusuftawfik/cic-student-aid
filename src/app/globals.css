@@ -217,10 +217,19 @@
   --text-doc-body--line-height: 2rem;
 }
 
+/* Phones in landscape otherwise enlarge text on their own, which breaks line lengths. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   background: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
+  /* Safety net: if one element ever grows wider than a small phone, the page must not
+     scroll sideways. "clip" (unlike "hidden") keeps sticky elements working. */
+  overflow-x: clip;
 }
 
 /* Tappable things shrink slightly while pressed, and ease back. */

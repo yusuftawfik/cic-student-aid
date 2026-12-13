@@ -40,7 +40,15 @@
       "exams": {
         "title": "No mock exams yet",
         "message": "Mock exams added by admins will appear here."
+      },
+      "custom": {
+        "title": "Nothing here yet",
+        "message": "Files added by admins will appear here."
       }
+    },
+    "noSections": {
+      "title": "Nothing here yet",
+      "message": "Admins haven’t added anything to this course yet."
     }
   },
   "viewer": {
@@ -70,7 +78,9 @@
     "exerciseOne": "1 exercise",
     "exerciseOther": "{count} exercises",
     "examOne": "1 mock exam",
-    "examOther": "{count} mock exams"
+    "examOther": "{count} mock exams",
+    "otherFileOne": "1 other file",
+    "otherFileOther": "{count} other files"
   },
   "notFound": {
     "title": "This page isn’t available",
@@ -109,7 +119,9 @@
       "unauthorized": "Your owner session has ended. Open your secret link again.",
       "invalid": "Please check what you entered and try again.",
       "not_found": "That item no longer exists. Refresh the page.",
-      "failed": "Something went wrong. Please try again."
+      "failed": "Something went wrong. Please try again.",
+      "exists": "This course already has that section.",
+      "limit": "A course can have up to 12 sections. Delete one to add another."
     },
     "addCourseSheet": {
       "title": "Add course",
@@ -154,6 +166,30 @@
       "title": "Delete this file?",
       "message": "“{title}” will be removed from {section} for everyone. This can’t be undone.",
       "submit": "Delete",
+      "deleting": "Deleting…"
+    },
+    "sections": {
+      "settingsAria": "Edit sections",
+      "noneTitle": "No sections yet",
+      "noneMessage": "Add a section to start uploading files to this course.",
+      "edit": "Edit sections",
+      "title": "Sections",
+      "description": "Choose the tabs this course has. Each course has its own.",
+      "current": "In this course",
+      "add": "Add a section",
+      "customLabel": "New section name",
+      "customPlaceholder": "e.g. Labs",
+      "customAdd": "Add",
+      "adding": "Adding…",
+      "done": "Done",
+      "deleteAria": "Delete section {name}"
+    },
+    "deleteSection": {
+      "title": "Delete this section?",
+      "message": "“{name}” and all {count} of its files will be removed for everyone. This can’t be undone.",
+      "messageOne": "“{name}” and its 1 file will be removed for everyone. This can’t be undone.",
+      "messageNone": "“{name}” will be removed from this course for everyone.",
+      "submit": "Delete section",
       "deleting": "Deleting…"
     }
   },

@@ -33,6 +33,7 @@ export default async function DocumentPage({ params }: Props) {
     <PdfViewerLoader
       title={material.title}
       url={pdfUrl(material.r2Key)}
+      downloadUrl={pdfUrl(material.r2Key, material.title)}
       pageCount={material.pageCount}
       backHref={`/courses/${course.slug}`}
     />

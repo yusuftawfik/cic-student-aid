@@ -16,7 +16,7 @@ export function DocumentRow({ material, courseSlug }: { material: Material; cour
         href={`/courses/${courseSlug}/docs/${material.id}`}
         className="flex min-w-0 flex-1 flex-col gap-1 after:absolute after:inset-0 after:rounded-lg"
       >
-        <span className="truncate text-headline">{material.title}</span>
+        <span className="break-words text-headline">{material.title}</span>
         <span className="text-small text-fg-secondary">
           {en.course.documentMeta.replace("{count}", String(material.pageCount))}
         </span>

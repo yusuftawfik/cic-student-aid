@@ -3,7 +3,7 @@ import en from "@messages/en.json";
 import { CourseBadge } from "@/components/CourseBadge";
 import { FooterLinks } from "@/components/FooterLinks";
 import { courseSummary } from "@/lib/counts";
-import { materialsOf, type Catalog } from "@/lib/data";
+import { materialsOf, sectionsOf, type Catalog } from "@/lib/data";
 
 // Contents of the desktop drawer (Figma CoursesDrawer): title, course list, footer links.
 // Language and theme switches belong to Phase 6, so the PreferencesGroup is not here yet.
@@ -31,7 +31,7 @@ export function CoursesDrawer({ catalog, activeSlug }: { catalog: Catalog; activ
               <CourseBadge course={course} className={`size-12 ${selected ? "bg-surface" : "bg-accent-subtle"}`} />
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="truncate text-headline">{course.name}</span>
-                <span className="text-small text-fg-secondary">{courseSummary(materialsOf(catalog, course.id))}</span>
+                <span className="text-small text-fg-secondary">{courseSummary(sectionsOf(catalog, course.id), materialsOf(catalog, course.id))}</span>
               </span>
             </Link>
           );
