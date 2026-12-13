@@ -5,7 +5,7 @@ import en from "@messages/en.json";
 import { createUpload, finishUpload } from "@/app/owner/actions";
 import { CircleAlert, Close, FilePdf, Upload } from "@/components/icons";
 import { Modal, SheetHandle } from "@/components/owner/Modal";
-import { errorText, primaryButton, secondaryButton } from "@/components/owner/styles";
+import { errorText, inputClass, primaryButton, secondaryButton } from "@/components/owner/styles";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { MAX_PDF_BYTES } from "@/lib/limits";
 import { countPdfPages } from "@/lib/pdf-pages";
@@ -24,6 +24,9 @@ export function AddFileSheet({ courseId, initialCategory, onClose }: { courseId:
   const titleId = useId();
   const [category, setCategory] = useState<Category>(initialCategory);
   const [file, setFile] = useState<File | null>(null);
+  // The name students see. It starts as the file's own name and the owner can change it.
+  const [title, setTitle] = useState("");
+  const nameId = useId();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(0);
@@ -41,6 +44,7 @@ export function AddFileSheet({ courseId, initialCategory, onClose }: { courseId:
     }
     setError(null);
     setFile(picked);
+    setTitle(titleFromFileName(picked.name));
   }
 
   async function upload() {
@@ -77,7 +81,7 @@ export function AddFileSheet({ courseId, initialCategory, onClose }: { courseId:
         courseId,
         category,
         key: created.key,
-        title: titleFromFileName(file.name),
+        title,
         pageCount,
       });
       if (!done.ok) throw new UploadProblem(done.error === "invalid" ? t.failMessage : errorText(done.error));
@@ -195,11 +199,29 @@ export function AddFileSheet({ courseId, initialCategory, onClose }: { courseId:
           )}
         </div>
 
+        {file && (
+          <div className="flex flex-col gap-2">
+            <label htmlFor={nameId} className="text-label">
+              {t.nameLabel}
+            </label>
+            <input
+              id={nameId}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              maxLength={200}
+              disabled={busy}
+              autoComplete="off"
+              className={inputClass}
+            />
+            <p className="text-small text-fg-secondary">{t.nameHint}</p>
+          </div>
+        )}
+
         <div className="flex gap-3">
           <button type="button" onClick={cancel} className={secondaryButton}>
             {en.owner.cancel}
           </button>
-          <button type="button" onClick={upload} disabled={!file || busy} className={primaryButton}>
+          <button type="button" onClick={upload} disabled={!file || !title.trim() || busy} className={primaryButton}>
             {busy ? t.uploading : t.submit}
           </button>
         </div>

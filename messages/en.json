@@ -145,6 +145,8 @@
       "meta": "PDF • {size} MB",
       "progress": "{loaded} of {total} MB",
       "remove": "Remove file",
+      "nameLabel": "Name",
+      "nameHint": "This is the name students see. The file name on your computer stays private.",
       "submit": "Upload file",
       "uploading": "Uploading…"
     },

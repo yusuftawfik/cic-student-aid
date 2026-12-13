@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   let token = "";
   try {
     const body = (await request.json()) as { token?: unknown };
-    if (typeof body.token === "string") token = body.token;
+    if (typeof body.token === "string") token = body.token.trim();
   } catch {
     // An unreadable request is treated like a wrong token.
   }

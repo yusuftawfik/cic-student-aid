@@ -12,6 +12,16 @@ import { CircleAlert } from "@/components/icons";
 // Anyone else just sees the same "not available" page as any unknown address.
 type Outcome = "ok" | "denied" | "limited" | "error";
 
+// The address bar percent-encodes odd characters (a stray space becomes %20), and a copied
+// token often carries an invisible space or newline. Undo that so a correct token still works.
+function cleanToken(raw: string) {
+  try {
+    return decodeURIComponent(raw).trim();
+  } catch {
+    return raw.trim();
+  }
+}
+
 const subscribe = (notify: () => void) => {
   window.addEventListener("hashchange", notify);
   return () => window.removeEventListener("hashchange", notify);
@@ -33,7 +43,7 @@ export function OwnerSignIn() {
     fetch("/api/owner/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token }),
+      body: JSON.stringify({ token: cleanToken(token) }),
     })
       .then((response) => {
         if (stale) return;
