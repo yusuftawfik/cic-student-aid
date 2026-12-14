@@ -170,6 +170,18 @@
       "submit": "Delete",
       "deleting": "Deleting…"
     },
+    "editFile": {
+      "aria": "Edit {title}",
+      "title": "Edit file",
+      "description": "Rename it or swap in a new PDF. Students see the change straight away.",
+      "nameLabel": "Name",
+      "fileLabel": "PDF file",
+      "keep": "The current PDF stays as it is.",
+      "replace": "Replace PDF",
+      "newFile": "New PDF, replaces the current one",
+      "submit": "Save changes",
+      "saving": "Saving…"
+    },
     "sections": {
       "settingsAria": "Edit sections",
       "noneTitle": "No sections yet",

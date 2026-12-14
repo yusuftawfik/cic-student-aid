@@ -25,7 +25,7 @@ export function DeleteFileButton({
         type="button"
         onClick={() => setOpen(true)}
         aria-label={en.owner.deleteFileAria.replace("{title}", title)}
-        className="pressable flex size-12 items-center justify-center rounded-button text-icon-secondary hover:bg-muted hover:text-icon"
+        className="pressable flex size-11 items-center justify-center rounded-button text-icon-secondary hover:bg-muted hover:text-icon min-[400px]:size-12"
       >
         <Trash />
       </button>

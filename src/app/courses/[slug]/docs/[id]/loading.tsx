@@ -14,7 +14,7 @@ export default function Loading() {
         <div className="size-12 shrink-0 animate-pulse rounded-button bg-muted" />
         <div className="h-6 w-1/2 animate-pulse rounded-button bg-muted" />
       </div>
-      <div className="mx-auto w-full max-w-md px-6 pt-2 pb-32 sm:max-w-2xl lg:max-w-[720px] lg:px-0">
+      <div className="mx-auto w-full max-w-md px-6 pt-2 pb-32 sm:max-w-2xl lg:max-w-[clamp(720px,62vw,1100px)] lg:px-0">
         <div className="overflow-clip rounded-sm border border-line bg-surface">
           <PageSkeleton />
         </div>

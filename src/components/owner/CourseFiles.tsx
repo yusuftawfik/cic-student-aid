@@ -5,10 +5,11 @@ import Link from "next/link";
 import en from "@messages/en.json";
 import { BackButton } from "@/components/BackButton";
 import { EmptyState } from "@/components/EmptyState";
-import { FileNotes, FilePdf, Plus, Settings, Trash } from "@/components/icons";
+import { FileNotes, FilePdf, Edit, Plus, Settings, Trash } from "@/components/icons";
 import { AddFileSheet } from "@/components/owner/AddFileSheet";
 import { DeleteFileDialog } from "@/components/owner/DeleteFileDialog";
 import { DeleteSectionDialog } from "@/components/owner/DeleteSectionDialog";
+import { EditFileSheet } from "@/components/owner/EditFileSheet";
 import { SectionsSheet } from "@/components/owner/SectionsSheet";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { SlideSwitch } from "@/components/SlideSwitch";
@@ -35,6 +36,7 @@ export function CourseFiles({
   const [picked, setPicked] = useState(sections[0]?.id ?? "");
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<OwnerFile | null>(null);
+  const [editing, setEditing] = useState<OwnerFile | null>(null);
   const [managing, setManaging] = useState(false);
   const [removingSection, setRemovingSection] = useState<Section | null>(null);
 
@@ -87,7 +89,7 @@ export function CourseFiles({
           <ul className="flex flex-col gap-4">
             {list.map((file, index) => (
               <li key={file.id} className="animate-enter" style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}>
-                <div className="pressable relative flex items-center gap-4 rounded-lg border border-line bg-surface p-4 hover:border-line-strong/40">
+                <div className="pressable relative flex items-center gap-3 rounded-lg border border-line bg-surface p-4 hover:border-line-strong/40 min-[400px]:gap-4">
                   <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-accent-subtle">
                     <FilePdf className="text-icon-accent" />
                   </span>
@@ -100,14 +102,24 @@ export function CourseFiles({
                       {en.course.documentMeta.replace("{count}", String(file.pageCount))}
                     </span>
                   </Link>
-                  <button
-                    type="button"
-                    onClick={() => setDeleting(file)}
-                    aria-label={o.deleteFileAria.replace("{title}", file.title)}
-                    className="pressable relative z-10 flex size-11 shrink-0 items-center justify-center rounded-button text-icon-secondary hover:bg-muted hover:text-icon"
-                  >
-                    <Trash />
-                  </button>
+                  <div className="relative z-10 flex shrink-0 items-center">
+                    <button
+                      type="button"
+                      onClick={() => setEditing(file)}
+                      aria-label={o.editFile.aria.replace("{title}", file.title)}
+                      className="pressable flex size-11 shrink-0 items-center justify-center rounded-button text-icon-secondary hover:bg-muted hover:text-icon"
+                    >
+                      <Edit />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleting(file)}
+                      aria-label={o.deleteFileAria.replace("{title}", file.title)}
+                      className="pressable flex size-11 shrink-0 items-center justify-center rounded-button text-icon-secondary hover:bg-muted hover:text-icon"
+                    >
+                      <Trash />
+                    </button>
+                  </div>
                 </div>
               </li>
             ))}
@@ -188,6 +200,12 @@ export function CourseFiles({
           sections={uploadable}
           initialSectionId={uploadable.some((section) => section.id === active.id) ? active.id : uploadable[0].id}
           onClose={() => setAdding(false)}
+        />
+      )}
+      {editing && (
+        <EditFileSheet
+          file={{ id: editing.id, courseId: course.id, sectionId: editing.sectionId, title: editing.title }}
+          onClose={() => setEditing(null)}
         />
       )}
       {deleting && active && (

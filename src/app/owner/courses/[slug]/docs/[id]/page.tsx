@@ -25,7 +25,13 @@ export default async function OwnerDocumentPage({ params }: Props) {
       downloadUrl={pdfUrl(material.r2Key, material.title)}
       pageCount={material.pageCount}
       backHref={backHref}
-      ownerDelete={{ materialId: material.id, sectionLabel: sectionTitle(section), redirectTo: backHref }}
+      ownerDelete={{
+        materialId: material.id,
+        courseId: material.courseId,
+        sectionId: material.sectionId,
+        sectionLabel: sectionTitle(section),
+        redirectTo: backHref,
+      }}
     />
   );
 }

@@ -47,6 +47,17 @@ export const Menu = ({ className }: IconProps) => (
   <Icon d={["M4 12H20", "M4 6H20", "M4 18H20"]} className={className} />
 );
 
+// A pencil: the owner's "edit this file" button.
+export const Edit = ({ className }: IconProps) => (
+  <Icon
+    className={className}
+    d={[
+      "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
+      "m15 5 4 4",
+    ]}
+  />
+);
+
 // Two diagonal arrows pointing outwards / inwards: enter and leave full screen.
 export const Maximize = ({ className }: IconProps) => (
   <Icon d={["M15 3H21V9", "M21 3L14 10", "M3 21L10 14", "M9 21H3V15"]} className={className} />

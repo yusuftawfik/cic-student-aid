@@ -216,6 +216,84 @@ export async function finishUpload(input: {
   }
 }
 
+// Rename a file and/or swap in a new PDF, keeping it in the same course and section.
+// A new PDF goes through the same steps as an upload (createUpload, then the browser puts it in R2),
+// and arrives here as `replacement`. The old PDF is removed from R2 only after the swap worked.
+export async function updateMaterial(input: {
+  materialId: string;
+  title: string;
+  replacement?: { key: string; pageCount: number };
+}): Promise<ActionResult> {
+  if (!(await isOwner())) return fail("unauthorized");
+
+  const title = cleanText(input?.title);
+  const replacement = input?.replacement;
+  if (
+    !isUuid(input?.materialId) ||
+    !title ||
+    title.length > 200 ||
+    (replacement !== undefined &&
+      (typeof replacement?.key !== "string" ||
+        !PDF_KEY_PATTERN.test(replacement.key) ||
+        !Number.isInteger(replacement.pageCount) ||
+        replacement.pageCount < 1 ||
+        replacement.pageCount > 5000))
+  ) {
+    return fail("invalid");
+  }
+
+  try {
+    const db = supabase();
+    const current = await db.from("materials").select("id, r2_key").eq("id", input.materialId).maybeSingle();
+    if (current.error) throw current.error;
+
+    if (!current.data) {
+      if (replacement) await deleteObjects([replacement.key]).catch(() => undefined); // nothing to attach it to
+      return fail("not_found");
+    }
+
+    if (!replacement) {
+      const renamed = await db.from("materials").update({ title }).eq("id", input.materialId);
+      if (renamed.error) throw renamed.error;
+      refreshStudentPages();
+      return { ok: true };
+    }
+
+    // The new file must be a fresh upload, never the name of a file that is already in use.
+    const inUse = await db.from("materials").select("id").eq("r2_key", replacement.key).limit(1);
+    if (inUse.error) throw inUse.error;
+    if ((inUse.data ?? []).length > 0) return fail("invalid");
+
+    const found = await inspectUpload(replacement.key);
+    if (!found) return fail("not_found");
+    if (!found.isPdf || found.size > MAX_PDF_BYTES) {
+      await deleteObjects([replacement.key]);
+      return fail("invalid");
+    }
+
+    const swapped = await db
+      .from("materials")
+      .update({ title, r2_key: replacement.key, page_count: replacement.pageCount })
+      .eq("id", input.materialId);
+    if (swapped.error) {
+      await deleteObjects([replacement.key]).catch(() => undefined);
+      throw swapped.error;
+    }
+
+    // Students already see the new PDF. Now the old one can go; if that fails it is just a leftover.
+    try {
+      await deleteObjects([current.data.r2_key]);
+    } catch (cause) {
+      console.error("File replaced, but the old PDF could not be removed from R2:", describe(cause));
+    }
+
+    refreshStudentPages();
+    return { ok: true };
+  } catch (cause) {
+    return fail("failed", cause);
+  }
+}
+
 async function removeMaterial(materialId: unknown): Promise<ActionResult> {
   if (!(await isOwner())) return fail("unauthorized");
   if (!isUuid(materialId)) return fail("invalid");
