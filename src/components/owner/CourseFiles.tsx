@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import en from "@messages/en.json";
 import { BackButton } from "@/components/BackButton";
@@ -11,6 +11,7 @@ import { DeleteFileDialog } from "@/components/owner/DeleteFileDialog";
 import { DeleteSectionDialog } from "@/components/owner/DeleteSectionDialog";
 import { SectionsSheet } from "@/components/owner/SectionsSheet";
 import { SegmentedControl } from "@/components/SegmentedControl";
+import { SlideSwitch } from "@/components/SlideSwitch";
 import { plural } from "@/lib/counts";
 import { sectionEmpty, sectionHeading, sectionTitle } from "@/lib/sections";
 import type { Section } from "@/lib/types";
@@ -39,13 +40,82 @@ export function CourseFiles({
 
   // If the open tab was just deleted, show the first one that is left.
   const active = sections.find((section) => section.id === picked) ?? sections[0];
-  const list = active && active.kind !== "exams" ? files.filter((file) => file.sectionId === active.id) : [];
   const uploadable = sections.filter((section) => section.kind !== "exams");
 
   const fileCounts: Record<string, number> = {};
   for (const file of files) fileCounts[file.sectionId] = (fileCounts[file.sectionId] ?? 0) + 1;
 
-  const empty = active ? sectionEmpty(active) : { title: "", message: "" };
+  // What one section shows. Built for any section, because while two tabs slide past each
+  // other both of them are on screen.
+  function renderSection(section: Section): ReactNode {
+    const empty = sectionEmpty(section);
+
+    if (section.kind === "exams") {
+      return <EmptyState icon={<FileNotes className="text-icon-accent" />} title={empty.title} message={empty.message} />;
+    }
+
+    const list = files.filter((file) => file.sectionId === section.id);
+    return (
+      <>
+        <div className="flex items-center justify-between gap-4">
+          <p className="min-w-0 break-words text-small text-fg-secondary">
+            {sectionHeading(section)} · {plural(list.length, o.filesOne, o.files)}
+          </p>
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="pressable flex h-11 shrink-0 items-center justify-center gap-2 rounded-button bg-accent px-4 text-label text-fg-on-accent"
+          >
+            <Plus />
+            {o.addFile}
+          </button>
+        </div>
+
+        {list.length === 0 ? (
+          <EmptyState
+            icon={
+              section.kind === "notes" ? (
+                <FileNotes className="text-icon-accent" />
+              ) : (
+                <FilePdf className="text-icon-accent" />
+              )
+            }
+            title={empty.title}
+            message={empty.message}
+          />
+        ) : (
+          <ul className="flex flex-col gap-4">
+            {list.map((file, index) => (
+              <li key={file.id} className="animate-enter" style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}>
+                <div className="pressable relative flex items-center gap-4 rounded-lg border border-line bg-surface p-4 hover:border-line-strong/40">
+                  <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-accent-subtle">
+                    <FilePdf className="text-icon-accent" />
+                  </span>
+                  <Link
+                    href={`/owner/courses/${course.slug}/docs/${file.id}`}
+                    className="flex min-w-0 flex-1 flex-col gap-1 after:absolute after:inset-0 after:rounded-lg"
+                  >
+                    <span className="break-words text-headline">{file.title}</span>
+                    <span className="text-small text-fg-secondary">
+                      {en.course.documentMeta.replace("{count}", String(file.pageCount))}
+                    </span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setDeleting(file)}
+                    aria-label={o.deleteFileAria.replace("{title}", file.title)}
+                    className="pressable relative z-10 flex size-11 shrink-0 items-center justify-center rounded-button text-icon-secondary hover:bg-muted hover:text-icon"
+                  >
+                    <Trash />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="mx-auto flex max-w-md flex-col sm:max-w-2xl">
@@ -59,14 +129,15 @@ export function CourseFiles({
 
       <main className="flex flex-col gap-4 px-6 pt-2 pb-12">
         {/* The tabs, with the settings button beside them. */}
-        <div className="flex items-stretch gap-2">
-          <div className="min-w-0 flex-1">
+        <div className="flex items-stretch justify-center gap-2 lg:justify-start">
+          <div className="min-w-0">
             {sections.length > 0 ? (
               <SegmentedControl
                 kind="tabs"
                 options={sections.map((section) => ({ key: section.id, label: sectionTitle(section) }))}
                 value={active.id}
                 onChange={setPicked}
+                className="w-fit max-w-full"
               />
             ) : (
               <p className="flex h-full items-center text-small text-fg-secondary">{o.sections.noneTitle}</p>
@@ -99,79 +170,15 @@ export function CourseFiles({
             }
           />
         ) : (
-          <div
-            role="tabpanel"
-            id={`panel-${active.id}`}
-            aria-labelledby={`tab-${active.id}`}
-            className="animate-fade flex flex-col gap-4"
-          >
-            {active.kind === "exams" ? (
-              <EmptyState
-                icon={<FileNotes className="text-icon-accent" />}
-                title={empty.title}
-                message={empty.message}
-              />
-            ) : (
-              <>
-                <div className="flex items-center justify-between gap-4">
-                  <p className="min-w-0 break-words text-small text-fg-secondary">
-                    {sectionHeading(active)} · {plural(list.length, o.filesOne, o.files)}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setAdding(true)}
-                    className="pressable flex h-11 shrink-0 items-center justify-center gap-2 rounded-button bg-accent px-4 text-label text-fg-on-accent"
-                  >
-                    <Plus />
-                    {o.addFile}
-                  </button>
-                </div>
-
-                {list.length === 0 ? (
-                  <EmptyState
-                    icon={
-                      active.kind === "notes" ? (
-                        <FileNotes className="text-icon-accent" />
-                      ) : (
-                        <FilePdf className="text-icon-accent" />
-                      )
-                    }
-                    title={empty.title}
-                    message={empty.message}
-                  />
-                ) : (
-                  <ul className="flex flex-col gap-4">
-                    {list.map((file, index) => (
-                      <li key={file.id} className="animate-enter" style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}>
-                        <div className="pressable relative flex items-center gap-4 rounded-lg border border-line bg-surface p-4 hover:border-line-strong/40">
-                          <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-accent-subtle">
-                            <FilePdf className="text-icon-accent" />
-                          </span>
-                          <Link
-                            href={`/owner/courses/${course.slug}/docs/${file.id}`}
-                            className="flex min-w-0 flex-1 flex-col gap-1 after:absolute after:inset-0 after:rounded-lg"
-                          >
-                            <span className="break-words text-headline">{file.title}</span>
-                            <span className="text-small text-fg-secondary">
-                              {en.course.documentMeta.replace("{count}", String(file.pageCount))}
-                            </span>
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() => setDeleting(file)}
-                            aria-label={o.deleteFileAria.replace("{title}", file.title)}
-                            className="pressable relative z-10 flex size-11 shrink-0 items-center justify-center rounded-button text-icon-secondary hover:bg-muted hover:text-icon"
-                          >
-                            <Trash />
-                          </button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </>
-            )}
-          </div>
+          <SlideSwitch
+            activeKey={active.id}
+            order={sections.map((section) => section.id)}
+            render={(key) => {
+              const section = sections.find((candidate) => candidate.id === key);
+              return section ? renderSection(section) : null;
+            }}
+            panelClassName="flex flex-col gap-4"
+          />
         )}
       </main>
 

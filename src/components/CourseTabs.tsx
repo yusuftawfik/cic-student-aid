@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { SegmentedControl } from "@/components/SegmentedControl";
+import { SlideSwitch } from "@/components/SlideSwitch";
 
 type Tab = { key: string; label: string; panel: ReactNode };
 
@@ -19,20 +20,14 @@ export function CourseTabs({ tabs }: { tabs: Tab[] }) {
         options={tabs.map(({ key, label }) => ({ key, label }))}
         value={active}
         onChange={setPicked}
-        className="lg:w-[520px] lg:max-w-full"
+        className="w-fit max-w-full self-center lg:self-start"
       />
-      {tabs.map((tab) => (
-        <div
-          key={tab.key}
-          role="tabpanel"
-          id={`panel-${tab.key}`}
-          aria-labelledby={`tab-${tab.key}`}
-          hidden={tab.key !== active}
-          className="animate-fade flex flex-col gap-4"
-        >
-          {tab.panel}
-        </div>
-      ))}
+      <SlideSwitch
+        activeKey={active}
+        order={tabs.map((tab) => tab.key)}
+        render={(key) => tabs.find((tab) => tab.key === key)?.panel ?? null}
+        panelClassName="flex flex-col gap-4"
+      />
     </>
   );
 }
