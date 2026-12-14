@@ -47,6 +47,15 @@ export const Menu = ({ className }: IconProps) => (
   <Icon d={["M4 12H20", "M4 6H20", "M4 18H20"]} className={className} />
 );
 
+// Two diagonal arrows pointing outwards / inwards: enter and leave full screen.
+export const Maximize = ({ className }: IconProps) => (
+  <Icon d={["M15 3H21V9", "M21 3L14 10", "M3 21L10 14", "M9 21H3V15"]} className={className} />
+);
+
+export const Minimize = ({ className }: IconProps) => (
+  <Icon d={["M14 10L21 3", "M20 10H14V4", "M3 21L10 14", "M4 14H10V20"]} className={className} />
+);
+
 // Three sliders: the owner's "edit sections" button.
 export const Settings = ({ className }: IconProps) => (
   <Icon

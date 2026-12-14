@@ -56,6 +56,8 @@
     "pageOf": "{page} / {total}",
     "previous": "Previous",
     "next": "Next",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen",
     "loading": "Loading page",
     "errorTitle": "Couldn’t open this PDF",
     "errorMessage": "Check your connection and try again.",
