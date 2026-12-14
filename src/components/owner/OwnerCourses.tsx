@@ -8,21 +8,24 @@ import { EmptyState } from "@/components/EmptyState";
 import { FilePdf, Plus, Trash } from "@/components/icons";
 import { AddCourseSheet } from "@/components/owner/AddCourseSheet";
 import { DeleteCourseDialog, type OwnerCourse } from "@/components/owner/DeleteCourseDialog";
+import { VisitorStats } from "@/components/owner/VisitorStats";
 import { itemsLabel, plural } from "@/lib/counts";
+import type { VisitorCounts } from "@/lib/stats";
 
 const addButton =
   "pressable flex h-11 shrink-0 items-center justify-center gap-2 rounded-button bg-accent px-4 text-label text-fg-on-accent";
 
 // Figma A1 "Admin courses home": every course with its item count, a trash button on each,
-// and an Add course button.
-export function OwnerCourses({ courses }: { courses: OwnerCourse[] }) {
+// and an Add course button. The visitor numbers are pinned above all of it.
+export function OwnerCourses({ courses, visitors }: { courses: OwnerCourse[]; visitors: VisitorCounts | null }) {
   const o = en.owner;
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<OwnerCourse | null>(null);
 
   return (
     <div className="mx-auto flex max-w-md flex-col sm:max-w-2xl">
-      <header className="flex items-start justify-between gap-4 px-6 pt-14 pb-4">
+      <VisitorStats counts={visitors} />
+      <header className="flex items-start justify-between gap-4 px-6 pt-8 pb-4">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="truncate font-serif text-display">{en.courses.title}</h1>
           <p className="text-body text-fg-secondary">{plural(courses.length, o.titleCountOne, o.titleCount)}</p>

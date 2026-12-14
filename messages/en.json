@@ -95,6 +95,13 @@
   },
   "owner": {
     "admin": "Admin",
+    "visitors": {
+      "title": "Visitors",
+      "thisWeek": "This week",
+      "allTime": "All time",
+      "note": "Approximate. Each phone or browser counts once a week.",
+      "unavailable": "Couldn’t load the numbers. Refresh to try again."
+    },
     "titleCountOne": "1 Course",
     "titleCount": "{count} Courses",
     "listCountOne": "1 course",

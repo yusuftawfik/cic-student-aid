@@ -1,6 +1,7 @@
 "use client";
 
 import { lazy, Suspense, useSyncExternalStore } from "react";
+import { CountVisit } from "@/components/CountVisit";
 import { ViewerShell, type ViewerProps } from "@/components/ViewerShell";
 
 // The PDF library needs the browser, so it is only imported there. On the server (and
@@ -15,8 +16,12 @@ export function PdfViewerLoader(props: ViewerProps) {
   if (!inBrowser) return <ViewerShell {...props} />;
 
   return (
-    <Suspense fallback={<ViewerShell {...props} />}>
-      <PdfViewer {...props} />
-    </Suspense>
+    <>
+      <Suspense fallback={<ViewerShell {...props} />}>
+        <PdfViewer {...props} />
+      </Suspense>
+      {/* Students are counted; the owner (whose copy has the delete bar) is not. */}
+      {!props.ownerDelete && <CountVisit />}
+    </>
   );
 }
