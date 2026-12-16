@@ -1,6 +1,6 @@
 import { OwnerCourses } from "@/components/owner/OwnerCourses";
 import { OwnerSignIn } from "@/components/owner/OwnerSignIn";
-import { getCatalog, materialsOf } from "@/lib/data";
+import { examsOf, getCatalog, materialsOf } from "@/lib/data";
 import { isOwner } from "@/lib/owner-session";
 import { getVisitorCounts, type VisitorCounts } from "@/lib/stats";
 
@@ -26,7 +26,7 @@ export default async function OwnerHome() {
     slug: course.slug,
     code: course.code,
     name: course.name,
-    items: materialsOf(catalog, course.id).length,
+    items: materialsOf(catalog, course.id).length + examsOf(catalog, course.id).length,
   }));
 
   return <OwnerCourses courses={courses} visitors={visitors} />;

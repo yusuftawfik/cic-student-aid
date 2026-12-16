@@ -103,6 +103,33 @@ export const FileNotes = ({ className }: IconProps) => (
   />
 );
 
+// A printer: print the quiz or save it as a PDF.
+export const Printer = ({ className }: IconProps) => (
+  <Icon
+    className={className}
+    d={[
+      "M6 9V2H18V9",
+      "M6 18H4A2 2 0 0 1 2 16V11A2 2 0 0 1 4 9H20A2 2 0 0 1 22 11V16A2 2 0 0 1 20 18H18",
+      "M6 14H18V22H6Z",
+    ]}
+  />
+);
+
+// A clipboard with a checklist: mock exams.
+export const ClipboardList = ({ className }: IconProps) => (
+  <Icon
+    className={className}
+    d={[
+      "M9 2H15A1 1 0 0 1 16 3V5A1 1 0 0 1 15 6H9A1 1 0 0 1 8 5V3A1 1 0 0 1 9 2Z",
+      "M16 4H18A2 2 0 0 1 20 6V20A2 2 0 0 1 18 22H6A2 2 0 0 1 4 20V6A2 2 0 0 1 6 4H8",
+      "M12 11H16",
+      "M12 16H16",
+      "M8 11H8.01",
+      "M8 16H8.01",
+    ]}
+  />
+);
+
 export const FilePdf = ({ className }: IconProps) => (
   <Icon
     className={className}

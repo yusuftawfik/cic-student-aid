@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { CourseFiles } from "@/components/owner/CourseFiles";
-import { findCourse, getCatalog, materialsOf, sectionsOf } from "@/lib/data";
+import { examsOf, findCourse, getCatalog, materialsOf, sectionsOf } from "@/lib/data";
 import { isOwner } from "@/lib/owner-session";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -23,6 +23,18 @@ export default async function OwnerCoursePage({ params }: Props) {
         sectionId,
         title,
         pageCount,
+      }))}
+      exams={examsOf(catalog, course.id, "exam").map(({ id, title, questionCount, timeLimitMinutes }) => ({
+        id,
+        title,
+        questionCount,
+        timeLimitMinutes,
+      }))}
+      quizzes={examsOf(catalog, course.id, "exercise").map(({ id, title, questionCount, timeLimitMinutes }) => ({
+        id,
+        title,
+        questionCount,
+        timeLimitMinutes,
       }))}
     />
   );

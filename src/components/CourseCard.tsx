@@ -2,9 +2,19 @@ import Link from "next/link";
 import { CourseBadge } from "@/components/CourseBadge";
 import { ChevronRight } from "@/components/icons";
 import { courseSummary } from "@/lib/counts";
-import type { Course, Material, Section } from "@/lib/types";
+import type { Course, Exam, Material, Section } from "@/lib/types";
 
-export function CourseCard({ course, sections, materials }: { course: Course; sections: Section[]; materials: Material[] }) {
+export function CourseCard({
+  course,
+  sections,
+  materials,
+  exams = [],
+}: {
+  course: Course;
+  sections: Section[];
+  materials: Material[];
+  exams?: Exam[];
+}) {
   return (
     <Link
       href={`/courses/${course.slug}`}
@@ -13,7 +23,7 @@ export function CourseCard({ course, sections, materials }: { course: Course; se
       <CourseBadge course={course} className="size-14 bg-accent-subtle" />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="truncate text-headline">{course.name}</span>
-        <span className="text-small text-fg-secondary">{courseSummary(sections, materials)}</span>
+        <span className="text-small text-fg-secondary">{courseSummary(sections, materials, exams)}</span>
       </span>
       <ChevronRight className="text-icon-secondary" />
     </Link>

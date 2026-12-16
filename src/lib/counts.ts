@@ -1,19 +1,15 @@
 import en from "@messages/en.json";
-import type { Material, Section, SectionKind } from "@/lib/types";
+import type { Exam, Material, Section, SectionKind } from "@/lib/types";
 
 export function plural(count: number, one: string, other: string) {
   return count === 1 ? one : other.replace("{count}", String(count));
 }
 
-// Mock exams arrive in Phase 4 (they will come from the exams table). Until then no course has any.
-function examCount() {
-  return 0;
-}
-
 // "6 PDFs · 1 exercise · 0 mock exams", counted from the real files so it never goes stale.
 // A part only shows when the course has that section, and files in the owner's own sections
-// are added up as "other files".
-export function courseSummary(sections: Section[], materials: Material[]) {
+// are added up as "other files". `exams` is the course's quizzes: mock exams are counted as
+// "mock exams", and the Exercises tab's quizzes are added to its exercise count.
+export function courseSummary(sections: Section[], materials: Material[], exams: Exam[] = []) {
   const c = en.counts;
   const idsOf = (kind: SectionKind) => new Set(sections.filter((s) => s.kind === kind).map((s) => s.id));
   const countIn = (kind: SectionKind) => {
@@ -24,8 +20,11 @@ export function courseSummary(sections: Section[], materials: Material[]) {
 
   const parts: string[] = [];
   if (has("material")) parts.push(plural(countIn("material"), c.pdfOne, c.pdfOther));
-  if (has("exercises")) parts.push(plural(countIn("exercises"), c.exerciseOne, c.exerciseOther));
-  if (has("exams")) parts.push(plural(examCount(), c.examOne, c.examOther));
+  if (has("exercises")) {
+    const quizzes = exams.filter((exam) => exam.kind === "exercise").length;
+    parts.push(plural(countIn("exercises") + quizzes, c.exerciseOne, c.exerciseOther));
+  }
+  if (has("exams")) parts.push(plural(exams.filter((exam) => exam.kind === "exam").length, c.examOne, c.examOther));
   const custom = countIn("custom");
   if (custom > 0) parts.push(plural(custom, c.otherFileOne, c.otherFileOther));
 

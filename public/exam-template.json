@@ -1,0 +1,23 @@
+{
+  "title": "Midterm Mock 1",
+  "questions": [
+    {
+      "number": 1,
+      "type": "mcq",
+      "question": "Which key uniquely identifies each tuple?",
+      "options": ["Foreign key", "Primary key", "Candidate attribute", "Composite index"],
+      "correct": 1,
+      "explanation": "A primary key uniquely identifies each tuple.",
+      "answer_source": "test_bank"
+    },
+    {
+      "number": 2,
+      "type": "true_false",
+      "question": "A foreign key must always be unique in its own table.",
+      "options": ["True", "False"],
+      "correct": 1,
+      "explanation": null,
+      "answer_source": "test_bank"
+    }
+  ]
+}

@@ -53,6 +53,8 @@ Use the **"Try-out" sections** where a screen also exists in an older section.
 
 Not in Figma (build from existing components): exam preview before publishing, desktop layouts for exams and admin.
 
+**Changed from Figma for quizzes (the owner's decision):** a mock exam or exercise quiz is one scrolling page (see "Taking a quiz"). The intro, question, submit, results and review screens (48:2666, 48:2716, 48:2762, 48:2865, 48:2901) are not built. The exam list (48:2535) and Clear history (48:2952) are built; the list leaves out the time limit because there is no timer.
+
 ## Architecture rules
 
 - Student pages are **pre-built (static)**. Browsing and taking exams must not query the database.
@@ -67,18 +69,19 @@ Not in Figma (build from existing components): exam preview before publishing, d
 - All database reads and writes happen on the server. Enable Row Level Security on every table with no public policies. The Supabase secret key is server-only.
 - UI text is translated. Uploaded content is shown as written.
 - Use logical CSS properties (start/end) from the first screen so Arabic works.
+- Database changes are SQL files in `scripts/` (numbered). The owner runs each one in the Supabase SQL editor **before** deploying code that needs it, because the site's course data is read at build time and a missing column fails the build.
 
 ## Data model
 
 - `courses`: id, code, name
 - `materials`: id, course_id, category (material, exercise, notes), title, r2_key, page_count
-- `exams`: id, course_id, title, time_limit_minutes, pass_mark, published, questions (jsonb)
+- `exams`: id, course_id, kind (`exam` or `exercise`), title, time_limit_minutes (unused, keeps a default), pass_mark, published, questions (jsonb), question_count (generated from `questions`)
 - `admins`: user_id, name, approved_at, last_active_at
 - `invites`: token_hash, expires_at, used_at
 - `join_requests`: id, user_id, name, status, created_at
 - `weekly_devices`: device_id, week_start (unique together)
 
-Test banks are PDFs under the exercise category.
+Exercises and mock exams are both interactive quizzes stored in `exams` (`kind` tells them apart). Test banks are no longer uploaded as PDFs: students print the quiz instead. The Mock exams and Exercises tabs take no PDF uploads (the server refuses them).
 
 ## Access
 
@@ -122,7 +125,8 @@ Admins use an AI outside the app to turn a test bank into JSON, then upload the 
 
 - `type`: `mcq` or `true_false`. `correct`: option index from 0, or `null`.
 - `answer_source`: `test_bank`, `admin` or `missing`. `explanation`: string or `null`.
-- Time limit and pass mark come from the admin form, not the file.
+- Pass mark comes from the admin form (mock exams only), not the file. Exercise quizzes have no pass mark. There is no time limit: `time_limit_minutes` is filled with a default and never shown.
+- The owner can rename an exam or quiz from the site; the questions stay as uploaded.
 
 Provide this as the downloadable template, with this prompt to copy:
 
@@ -137,11 +141,13 @@ Convert the attached test bank into JSON matching the template.
 
 Import flow: upload, validate with Zod (show clear errors), **preview** every question with the total count and missing answers highlighted, fix, publish. Publishing is blocked while any answer is missing. Give each question a permanent ID on first publish.
 
-Taking an exam (all in the browser):
-- Grading is local. Flag questions and review before submitting.
-- Attempts, best score and progress are kept in `localStorage`, with a "Clear history" action.
-- Save the start time, so the timer keeps running if the student leaves. Submit automatically at zero.
-- Hide the explanation box when there is no explanation.
+Taking a quiz (all in the browser), for mock exams and exercise quizzes alike, at `/courses/<slug>/exams/<id>`:
+- One page: every question with its options and a **Check answer** button. After checking, the right answer is shown, and the explanation if there is one (hide the box when there is none).
+- A score summary at the bottom. Mock exams also show Passed or Not passed against the pass mark; exercise quizzes don't. **Start over** clears the quiz.
+- Grading is local. Questions with their answers are part of the pre-built page.
+- Checked answers and the best score are kept in `localStorage` (never sent to the server). The exam list shows "Best N%" and **Clear history** (Figma 48:2952).
+- A **Print** button prints the questions with tick boxes, then an answer key on its own page.
+- There is no timer, flagging, submit step or attempt history.
 
 ## User counting
 
@@ -180,9 +186,9 @@ Taking an exam (all in the browser):
 
 **Done when:** real students are using it.
 
-### Phase 4: Mock exams
-- Template, upload, validation, preview, publish.
-- Exam list, intro, question, submit, results, answer review, history.
+### Phase 4: Mock exams and exercise quizzes
+- Template, upload, validation, preview, publish, rename, delete (owner, in the Mock exams and Exercises tabs).
+- Student exam list, the one-page quiz with Check answer and a score summary, print, best score, Clear history.
 
 **Done when:** a real test bank goes from PDF to a finished, correctly graded attempt.
 

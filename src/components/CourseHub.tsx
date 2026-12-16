@@ -5,16 +5,32 @@ import { MenuButton } from "@/components/DesktopShell";
 import { PdfPrefetch } from "@/components/PdfPrefetch";
 import { DocumentRow } from "@/components/DocumentRow";
 import { EmptyState } from "@/components/EmptyState";
+import { ExamList } from "@/components/ExamList";
 import { FileNotes, FilePdf } from "@/components/icons";
 import { itemsLabel } from "@/lib/counts";
 import { sectionEmpty, sectionHeading, sectionTitle } from "@/lib/sections";
-import type { Course, Material, Section } from "@/lib/types";
+import type { Course, Exam, Material, Section } from "@/lib/types";
 
-function Panel({ course, materials, section }: { course: Course; materials: Material[]; section: Section }) {
-  // Mock exams arrive in Phase 4, so that tab has nothing to list yet.
+function Panel({
+  course,
+  materials,
+  exams,
+  section,
+}: {
+  course: Course;
+  materials: Material[];
+  exams: Exam[];
+  section: Section;
+}) {
+  // The Mock exams tab lists quizzes (the owner's exams), not PDFs.
+  const mockExams = exams.filter((exam) => exam.kind === "exam");
+  if (section.kind === "exams" && mockExams.length > 0) return <ExamList courseSlug={course.slug} exams={mockExams} />;
+
   const docs = section.kind === "exams" ? [] : materials.filter((material) => material.sectionId === section.id);
+  // The Exercises tab shows its interactive quizzes first, then its PDFs.
+  const quizzes = section.kind === "exercises" ? exams.filter((exam) => exam.kind === "exercise") : [];
 
-  if (docs.length === 0) {
+  if (docs.length === 0 && quizzes.length === 0) {
     const empty = sectionEmpty(section);
     const icon =
       section.kind === "notes" || section.kind === "exams" ? (
@@ -27,6 +43,9 @@ function Panel({ course, materials, section }: { course: Course; materials: Mate
 
   return (
     <>
+      {quizzes.length > 0 && <ExamList courseSlug={course.slug} exams={quizzes} kind="exercise" />}
+      {docs.length > 0 && (
+        <>
       <p className="text-small text-fg-secondary">
         {sectionHeading(section)} · {itemsLabel(docs.length)}
       </p>
@@ -42,6 +61,8 @@ function Panel({ course, materials, section }: { course: Course; materials: Mate
           </li>
         ))}
       </ul>
+        </>
+      )}
     </>
   );
 }
@@ -53,15 +74,17 @@ export function CourseHub({
   course,
   sections,
   materials,
+  exams = [],
 }: {
   course: Course;
   sections: Section[];
   materials: Material[];
+  exams?: Exam[];
 }) {
   const tabs = sections.map((section) => ({
     key: section.id,
     label: sectionTitle(section),
-    panel: <Panel course={course} materials={materials} section={section} />,
+    panel: <Panel course={course} materials={materials} exams={exams} section={section} />,
   }));
 
   return (

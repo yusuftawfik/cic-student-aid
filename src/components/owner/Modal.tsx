@@ -4,10 +4,11 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 // The owner's pop-ups use the browser's built-in <dialog>: it already traps the keyboard focus,
 // closes on Escape, and dims the page behind it. A "sheet" slides up from the bottom (Figma add
-// sheets); a "dialog" sits in the middle (Figma delete confirmations).
+// sheets); a "dialog" sits in the middle (Figma delete confirmations); "full" covers the whole
+// screen (the mock exam preview, which is a long list).
 // The caller mounts this only while it is open, so every opening starts with a clean form.
 type ModalProps = {
-  variant: "sheet" | "dialog";
+  variant: "sheet" | "dialog" | "full";
   labelledBy: string;
   onClose: () => void;
   // While true (an upload or delete is running) Escape and a tap outside do nothing.
@@ -25,8 +26,10 @@ export function Modal({ variant, labelledBy, onClose, busy = false, children }: 
 
   const shape =
     variant === "sheet"
-      ? "mx-auto mt-auto mb-0 w-full max-w-md rounded-t-xl rounded-b-none"
-      : "m-auto w-[calc(100%-3rem)] max-w-sm rounded-xl";
+      ? "max-h-[90dvh] mx-auto mt-auto mb-0 w-full max-w-md rounded-t-xl rounded-b-none"
+      : variant === "full"
+        ? "m-0 h-dvh max-h-none w-full max-w-none rounded-none border-0"
+        : "max-h-[90dvh] m-auto w-[calc(100%-3rem)] max-w-sm rounded-xl";
 
   return (
     <dialog
@@ -38,9 +41,9 @@ export function Modal({ variant, labelledBy, onClose, busy = false, children }: 
       }}
       // The dialog has no padding of its own, so a click on the dialog itself is a click on the dimmed area.
       onClick={(event) => {
-        if (event.target === event.currentTarget && !busy) onClose();
+        if (event.target === event.currentTarget && !busy && variant !== "full") onClose();
       }}
-      className={`animate-enter max-h-[90dvh] overflow-y-auto border border-line bg-surface p-0 text-fg shadow-floating backdrop:bg-overlay/50 ${shape}`}
+      className={`animate-enter overflow-y-auto border border-line bg-surface p-0 text-fg shadow-floating backdrop:bg-overlay/50 ${shape}`}
     >
       {children}
     </dialog>

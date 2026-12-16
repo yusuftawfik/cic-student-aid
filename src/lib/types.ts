@@ -29,3 +29,19 @@ export type Material = {
   r2Key: string;
   pageCount: number;
 };
+
+// A published mock exam, without its questions. Those are large, so only the pages that
+// run an exam load them.
+export type ExamKind = "exam" | "exercise";
+
+export type Exam = {
+  id: string;
+  courseId: string;
+  // "exam" is a mock exam (Mock exams tab); "exercise" is a quiz in the Exercises tab.
+  kind: ExamKind;
+  title: string;
+  timeLimitMinutes: number;
+  // Percent (0 to 100) a student needs to pass.
+  passMark: number;
+  questionCount: number;
+};

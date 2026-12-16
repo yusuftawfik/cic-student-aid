@@ -93,6 +93,57 @@
     "message": "Please try again. If it keeps happening, come back in a few minutes.",
     "retry": "Try again"
   },
+  "quiz": {
+    "listHeading": "Practice exams",
+    "quizHeading": "Interactive quizzes",
+    "availableOne": "1 available",
+    "available": "{count} available",
+    "metaOne": "1 question · Pass {pass}%",
+    "meta": "{count} questions · Pass {pass}%",
+    "metaPlainOne": "1 question",
+    "metaPlain": "{count} questions",
+    "start": "Start exam",
+    "startQuiz": "Start quiz",
+    "retake": "Retake",
+    "new": "New",
+    "best": "Best {score}%",
+    "print": "Print or save as PDF",
+    "clear": {
+      "button": "Clear history",
+      "title": "Clear your history?",
+      "message": "This removes your mock exam attempts and scores from this device. It can’t be undone.",
+      "messageQuiz": "This removes your quiz answers and scores from this device. It can’t be undone.",
+      "cancel": "Cancel",
+      "confirm": "Clear"
+    },
+    "printShort": "Print",
+    "progress": "{checked} of {total} checked",
+    "questionOf": "Question {number} of {total}",
+    "selectOne": "Select one answer",
+    "check": "Check answer",
+    "correct": "Correct!",
+    "incorrect": "Not quite. The correct answer is {letter}.",
+    "yourAnswer": "Your answer",
+    "correctAnswer": "Correct answer",
+    "explanation": "Explanation",
+    "summary": {
+      "title": "Your score",
+      "correct": "{correct} of {total} correct",
+      "pending": "Check every question to see your final score and whether you passed.",
+      "pendingQuiz": "Check every question to see your final score.",
+      "done": "All questions checked.",
+      "passed": "Passed",
+      "failed": "Not passed",
+      "passMark": "Pass mark {pass}%",
+      "startOver": "Start over"
+    },
+    "printSheet": {
+      "instructions": "Choose the correct answer for each question.",
+      "name": "Name",
+      "date": "Date",
+      "answerKey": "Answer key"
+    }
+  },
   "owner": {
     "admin": "Admin",
     "visitors": {
@@ -130,7 +181,8 @@
       "not_found": "That item no longer exists. Refresh the page.",
       "failed": "Something went wrong. Please try again.",
       "exists": "This course already has that section.",
-      "limit": "A course can have up to 12 sections. Delete one to add another."
+      "limit": "A course can have up to 12 sections. Delete one to add another.",
+      "exam_limit": "A course can have up to 50 mock exams. Delete one to add another."
     },
     "addCourseSheet": {
       "title": "Add course",
@@ -176,6 +228,77 @@
       "message": "“{title}” will be removed from {section} for everyone. This can’t be undone.",
       "submit": "Delete",
       "deleting": "Deleting…"
+    },
+    "exams": {
+      "heading": "Quiz files",
+      "countOne": "1 exam",
+      "count": "{count} exams",
+      "add": "Add exam",
+      "quizHeading": "Quizzes",
+      "addQuiz": "Add quiz",
+      "countQuizOne": "1 quiz",
+      "countQuiz": "{count} quizzes",
+      "metaOne": "1 question",
+      "meta": "{questions} questions",
+      "deleteAria": "Delete {title}",
+      "renameAria": "Rename {title}",
+      "rename": {
+        "title": "Rename exam",
+        "titleQuiz": "Rename quiz",
+        "description": "Change the name students see. The questions stay the same.",
+        "nameLabel": "Name",
+        "submit": "Save",
+        "saving": "Saving…"
+      },
+      "addSheet": {
+        "title": "Add mock exam",
+        "description": "Upload a quiz file. Students take it in the app.",
+        "titleQuiz": "Add exercise quiz",
+        "descriptionQuiz": "Upload a quiz file. Students practice it in the app.",
+        "choose": "Tap to choose a file",
+        "hint": "JSON only",
+        "downloadTemplate": "Download template",
+        "copyPrompt": "Copy AI prompt",
+        "copied": "Prompt copied",
+        "promptHelp": "Give an AI your test bank and this prompt, then upload the JSON it returns.",
+        "failTitle": "Can’t use this file",
+        "notJson": "Only JSON files up to 512 KB are supported.",
+        "unreadable": "This file couldn’t be read. Try a different file.",
+        "problems": "Fix these in the file, then choose it again:",
+        "remove": "Remove file",
+        "metaOne": "1 question",
+        "meta": "{questions} questions",
+        "passMark": "Pass mark",
+        "passInvalid": "Enter a whole number from 0 to 100.",
+        "submit": "Add exam"
+      },
+      "preview": {
+        "title": "Check before publishing",
+        "summaryOne": "1 question · pass at {pass}%",
+        "summary": "{questions} questions · pass at {pass}%",
+        "summaryQuizOne": "1 question",
+        "summaryQuiz": "{questions} questions",
+        "missingOne": "1 question has no answer yet. Pick its correct answer to publish.",
+        "missing": "{count} questions have no answer yet. Pick the correct answer for each one to publish.",
+        "complete": "Every question has an answer.",
+        "question": "Question {number}",
+        "mcq": "Multiple choice",
+        "trueFalse": "True / false",
+        "noAnswer": "No answer yet",
+        "addedByYou": "Answer added by you",
+        "correct": "Correct",
+        "explanation": "Explanation",
+        "back": "Back",
+        "publish": "Publish exam",
+        "publishing": "Publishing…"
+      },
+      "deleteExam": {
+        "title": "Delete this mock exam?",
+        "message": "“{title}” will be removed for everyone. This can’t be undone.",
+        "titleQuiz": "Delete this quiz?",
+        "submit": "Delete",
+        "deleting": "Deleting…"
+      }
     },
     "editFile": {
       "aria": "Edit {title}",

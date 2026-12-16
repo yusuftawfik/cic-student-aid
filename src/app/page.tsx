@@ -6,7 +6,7 @@ import { DesktopShell } from "@/components/DesktopShell";
 import { EmptyState } from "@/components/EmptyState";
 import { FooterLinks } from "@/components/FooterLinks";
 import { FilePdf } from "@/components/icons";
-import { getCatalog, materialsOf, sectionsOf } from "@/lib/data";
+import { examsOf, getCatalog, materialsOf, sectionsOf } from "@/lib/data";
 
 // Built ahead of time from the database. When the owner changes something, this page is
 // marked out of date and rebuilt on the next visit, so students never wait on the database.
@@ -54,6 +54,7 @@ export default async function Home() {
                   course={course}
                   sections={sectionsOf(catalog, course.id)}
                   materials={materialsOf(catalog, course.id)}
+                  exams={examsOf(catalog, course.id)}
                 />
               </li>
             ))}
@@ -68,6 +69,7 @@ export default async function Home() {
             course={first}
             sections={sectionsOf(catalog, first.id)}
             materials={materialsOf(catalog, first.id)}
+            exams={examsOf(catalog, first.id)}
           />
         </DesktopShell>
       </div>

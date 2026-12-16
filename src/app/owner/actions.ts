@@ -1,9 +1,11 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionError, ActionResult } from "@/lib/action-result";
-import { MAX_SECTION_NAME, MAX_SECTIONS_PER_COURSE } from "@/lib/limits";
+import { examFileSchema, isPublishable } from "@/lib/exam-schema";
+import { MAX_EXAM_TITLE, MAX_EXAMS_PER_COURSE, MAX_SECTION_NAME, MAX_SECTIONS_PER_COURSE, MAX_TIME_LIMIT_MINUTES } from "@/lib/limits";
 import { isOwner } from "@/lib/owner-session";
 import { deleteObjects, inspectUpload, MAX_PDF_BYTES, newPdfKey, PDF_KEY_PATTERN, presignPdfUpload } from "@/lib/r2";
 import { BUILT_IN_KINDS, dbCategoryOf, isSectionKind, toDbKind } from "@/lib/sections";
@@ -134,7 +136,7 @@ export async function createUpload(input: {
   }
 
   try {
-    // The section must belong to this course, and mock exams don't take PDFs.
+    // The section must belong to this course, and mock exams and exercises don't take PDFs.
     const section = await supabase()
       .from("course_sections")
       .select("id, kind")
@@ -143,7 +145,7 @@ export async function createUpload(input: {
       .maybeSingle();
     if (section.error) throw section.error;
     if (!section.data) return fail("not_found");
-    if (section.data.kind === "exams") return fail("invalid");
+    if (section.data.kind === "exams" || section.data.kind === "exercise") return fail("invalid");
 
     const key = newPdfKey();
     return { ok: true, key, url: await presignPdfUpload(key, input.size) };
@@ -186,7 +188,7 @@ export async function finishUpload(input: {
       .maybeSingle();
     if (section.error) throw section.error;
     if (!section.data) return fail("not_found");
-    if (section.data.kind === "exams") return fail("invalid");
+    if (section.data.kind === "exams" || section.data.kind === "exercise") return fail("invalid");
 
     const found = await inspectUpload(input.key);
     if (!found) return fail("not_found");
@@ -373,13 +375,24 @@ export async function deleteSection(input: { sectionId: string }): Promise<Actio
 
   try {
     const db = supabase();
-    const section = await db.from("course_sections").select("id").eq("id", input.sectionId).maybeSingle();
+    const section = await db.from("course_sections").select("id, kind, course_id").eq("id", input.sectionId).maybeSingle();
     if (section.error) throw section.error;
     if (!section.data) return fail("not_found");
 
     // Database first, so students stop seeing it straight away.
     const files = await db.from("materials").delete().eq("section_id", input.sectionId).select("r2_key");
     if (files.error) throw files.error;
+
+    // Mock exams and exercise quizzes belong to the course, not to a section row, so removing their tab removes them too.
+    if (section.data.kind === "exams" || section.data.kind === "exercise") {
+      const quizzes = await db
+        .from("exams")
+        .delete()
+        .eq("course_id", section.data.course_id)
+        .eq("kind", section.data.kind === "exams" ? "exam" : "exercise");
+      if (quizzes.error) throw quizzes.error;
+    }
+
     const removed = await db.from("course_sections").delete().eq("id", input.sectionId);
     if (removed.error) throw removed.error;
 
@@ -389,6 +402,118 @@ export async function deleteSection(input: { sectionId: string }): Promise<Actio
     } catch (cause) {
       console.error("Section deleted, but some files could not be removed from R2:", describe(cause));
     }
+
+    refreshStudentPages();
+    return { ok: true };
+  } catch (cause) {
+    return fail("failed", cause);
+  }
+}
+
+/* ---------- Mock exams and exercise quizzes ---------- */
+
+// Saves a checked quiz and makes it visible to students. `kind` says where it goes: "exam" is a
+// mock exam, "exercise" is a quiz in the Exercises tab. The owner's browser already checked the
+// file, but the server never trusts the browser: it checks everything again, and also refuses
+// any quiz that still has a question without a known right answer.
+export async function publishExam(input: {
+  courseId: string;
+  kind: "exam" | "exercise";
+  title: string;
+  timeLimitMinutes: number;
+  passMark: number;
+  questions: unknown;
+}): Promise<ActionResult> {
+  if (!(await isOwner())) return fail("unauthorized");
+  if (
+    !isUuid(input?.courseId) ||
+    (input.kind !== "exam" && input.kind !== "exercise") ||
+    !Number.isInteger(input.timeLimitMinutes) ||
+    input.timeLimitMinutes < 1 ||
+    input.timeLimitMinutes > MAX_TIME_LIMIT_MINUTES ||
+    !Number.isInteger(input.passMark) ||
+    input.passMark < 0 ||
+    input.passMark > 100
+  ) {
+    return fail("invalid");
+  }
+
+  const parsed = examFileSchema.safeParse({ title: cleanText(input.title), questions: input.questions });
+  if (!parsed.success || !isPublishable(parsed.data.questions)) return fail("invalid");
+  const exam = parsed.data;
+
+  try {
+    const db = supabase();
+
+    // The course must still have the tab this goes in: Mock exams, or Exercises.
+    const section = await db
+      .from("course_sections")
+      .select("id")
+      .eq("course_id", input.courseId)
+      .eq("kind", input.kind === "exam" ? "exams" : "exercise")
+      .maybeSingle();
+    if (section.error) throw section.error;
+    if (!section.data) return fail("not_found");
+
+    const existing = await db
+      .from("exams")
+      .select("id", { count: "exact", head: true })
+      .eq("course_id", input.courseId)
+      .eq("kind", input.kind);
+    if (existing.error) throw existing.error;
+    if ((existing.count ?? 0) >= MAX_EXAMS_PER_COURSE) return fail("exam_limit");
+
+    // Every question gets its permanent ID now. It never changes afterwards.
+    const questions = exam.questions.map((question) => ({ id: randomUUID(), ...question }));
+
+    const inserted = await db.from("exams").insert({
+      course_id: input.courseId,
+      kind: input.kind,
+      title: exam.title,
+      time_limit_minutes: input.timeLimitMinutes,
+      pass_mark: input.passMark,
+      published: true,
+      questions,
+    });
+    if (inserted.error) {
+      if (inserted.error.code === "23503") return fail("not_found"); // the course is gone
+      throw inserted.error;
+    }
+
+    refreshStudentPages();
+    return { ok: true };
+  } catch (cause) {
+    return fail("failed", cause);
+  }
+}
+
+// Changes the name students see, for a mock exam or an exercise quiz. The questions are untouched.
+export async function renameExam(input: { examId: string; title: string }): Promise<ActionResult> {
+  if (!(await isOwner())) return fail("unauthorized");
+
+  const title = cleanText(input?.title);
+  if (!isUuid(input?.examId) || !title || title.length > MAX_EXAM_TITLE) return fail("invalid");
+
+  try {
+    const renamed = await supabase().from("exams").update({ title }).eq("id", input.examId).select("id");
+    if (renamed.error) throw renamed.error;
+    if (!renamed.data || renamed.data.length === 0) return fail("not_found");
+
+    refreshStudentPages();
+    return { ok: true };
+  } catch (cause) {
+    return fail("failed", cause);
+  }
+}
+
+export async function deleteExam(input: { examId: string }): Promise<ActionResult> {
+  if (!(await isOwner())) return fail("unauthorized");
+  if (!isUuid(input?.examId)) return fail("invalid");
+
+  try {
+    const removed = await supabase().from("exams").delete().eq("id", input.examId).select("id");
+    if (removed.error) throw removed.error;
+    if (!removed.data || removed.data.length === 0) return fail("not_found");
 
     refreshStudentPages();
     return { ok: true };

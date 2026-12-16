@@ -1,8 +1,9 @@
 import "server-only";
 import { cache } from "react";
 import { fromDbKind } from "@/lib/sections";
+import { toQuizQuestions, type QuizQuestion } from "@/lib/quiz";
 import { supabase } from "@/lib/supabase";
-import type { Course, Material, Section } from "@/lib/types";
+import type { Course, Exam, ExamKind, Material, Section } from "@/lib/types";
 
 type Page = { data: unknown[] | null; error: { message: string } | null };
 
@@ -17,7 +18,39 @@ async function fetchAll<T>(table: string, page: (from: number, to: number) => Pr
   }
 }
 
-export type Catalog = { courses: Course[]; sections: Section[]; materials: Material[] };
+export type Catalog = { courses: Course[]; sections: Section[]; materials: Material[]; exams: Exam[] };
+
+// Published mock exams, without their questions (a long exam is big, and only the pages that run it need it).
+// If this read fails it throws like the others: a build that can't read exams must not go live,
+// and a page refresh that fails keeps showing the last good page.
+async function readExams(db: ReturnType<typeof supabase>): Promise<Exam[]> {
+  const rows = await fetchAll<{
+    id: string;
+    course_id: string;
+    kind: string;
+    title: string;
+    time_limit_minutes: number;
+    pass_mark: number;
+    question_count: number;
+  }>("exams", (from, to) =>
+    db
+      .from("exams")
+      .select("id, course_id, kind, title, time_limit_minutes, pass_mark, question_count")
+      .eq("published", true)
+      .order("created_at")
+      .order("id")
+      .range(from, to),
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    courseId: row.course_id,
+    kind: row.kind === "exercise" ? "exercise" : "exam",
+    title: row.title,
+    timeLimitMinutes: row.time_limit_minutes,
+    passMark: row.pass_mark,
+    questionCount: row.question_count,
+  }));
+}
 
 // Every course, every course's sections and every file. Student pages call this while the site is
 // being built (or when an admin change refreshes a page), never while a student is browsing.
@@ -56,6 +89,8 @@ export const getCatalog = cache(async (): Promise<Catalog> => {
     ),
   ]);
 
+  const exams = await readExams(db);
+
   const sections: Section[] = sectionRows.map((row) => ({
     id: row.id,
     courseId: row.course_id,
@@ -85,11 +120,17 @@ export const getCatalog = cache(async (): Promise<Catalog> => {
     courses: courseRows.map((row) => ({ id: row.id, slug: row.slug, code: row.code, name: row.name })),
     sections,
     materials,
+    exams,
   };
 });
 
 export const materialsOf = (catalog: Catalog, courseId: string) =>
   catalog.materials.filter((material) => material.courseId === courseId);
+
+// A course's exams. Say "exam" for the mock exams, "exercise" for the Exercises tab's quizzes, or
+// leave it out for both.
+export const examsOf = (catalog: Catalog, courseId: string, kind?: ExamKind) =>
+  catalog.exams.filter((exam) => exam.courseId === courseId && (kind === undefined || exam.kind === kind));
 
 export const sectionsOf = (catalog: Catalog, courseId: string) =>
   catalog.sections.filter((section) => section.courseId === courseId);
@@ -103,3 +144,23 @@ export function findMaterial(catalog: Catalog, slug: string, id: string) {
   const section = material && catalog.sections.find((s) => s.id === material.sectionId);
   return course && material && section ? { course, material, section } : undefined;
 }
+
+// An exam, but only when it really belongs to the course in the address.
+export function findExam(catalog: Catalog, slug: string, id: string) {
+  const course = findCourse(catalog, slug);
+  const exam = course && catalog.exams.find((e) => e.id === id && e.courseId === course.id);
+  return course && exam ? { course, exam } : undefined;
+}
+
+// The questions of one published exam, for its quiz page. Like the catalog, this is read while the
+// page is being built (or refreshed after an owner change), never while a student is answering.
+export const getExamQuestions = cache(async (examId: string): Promise<QuizQuestion[]> => {
+  const { data, error } = await supabase()
+    .from("exams")
+    .select("questions")
+    .eq("id", examId)
+    .eq("published", true)
+    .maybeSingle();
+  if (error) throw new Error(`Could not read exam questions: ${error.message}`);
+  return toQuizQuestions(data?.questions);
+});

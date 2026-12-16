@@ -5,10 +5,13 @@ import Link from "next/link";
 import en from "@messages/en.json";
 import { BackButton } from "@/components/BackButton";
 import { EmptyState } from "@/components/EmptyState";
-import { FileNotes, FilePdf, Edit, Plus, Settings, Trash } from "@/components/icons";
+import { ClipboardList, FileNotes, FilePdf, Edit, Plus, Settings, Trash } from "@/components/icons";
+import { AddExamSheet } from "@/components/owner/AddExamSheet";
 import { AddFileSheet } from "@/components/owner/AddFileSheet";
+import { DeleteExamDialog } from "@/components/owner/DeleteExamDialog";
 import { DeleteFileDialog } from "@/components/owner/DeleteFileDialog";
 import { DeleteSectionDialog } from "@/components/owner/DeleteSectionDialog";
+import { RenameExamSheet } from "@/components/owner/RenameExamSheet";
 import { EditFileSheet } from "@/components/owner/EditFileSheet";
 import { SectionsSheet } from "@/components/owner/SectionsSheet";
 import { SegmentedControl } from "@/components/SegmentedControl";
@@ -18,19 +21,24 @@ import { sectionEmpty, sectionHeading, sectionTitle } from "@/lib/sections";
 import type { Section } from "@/lib/types";
 
 export type OwnerFile = { id: string; sectionId: string; title: string; pageCount: number };
+export type OwnerExam = { id: string; title: string; questionCount: number; timeLimitMinutes: number };
 
 // Figma A2 "Admin course hub": the student hub, plus an Add file button and a trash button
 // on every file. Every course has its own tabs: the settings button beside them opens the
-// sheet where sections are added and deleted. Mock exams get their own screens in Phase 4,
-// so that tab only explains itself.
+// sheet where sections are added and deleted. The Mock exams tab lists the course's exams
+// (Figma "Admin mock exams") and opens the Add mock exam sheet.
 export function CourseFiles({
   course,
   sections,
   files,
+  exams,
+  quizzes,
 }: {
   course: { id: string; slug: string; code: string | null; name: string };
   sections: Section[];
   files: OwnerFile[];
+  exams: OwnerExam[];
+  quizzes: OwnerExam[];
 }) {
   const o = en.owner;
   const [picked, setPicked] = useState(sections[0]?.id ?? "");
@@ -38,14 +46,92 @@ export function CourseFiles({
   const [deleting, setDeleting] = useState<OwnerFile | null>(null);
   const [editing, setEditing] = useState<OwnerFile | null>(null);
   const [managing, setManaging] = useState(false);
+  const [addingExam, setAddingExam] = useState(false);
+  const [deletingExam, setDeletingExam] = useState<OwnerExam | null>(null);
+  const [addingQuiz, setAddingQuiz] = useState(false);
+  const [deletingQuiz, setDeletingQuiz] = useState<OwnerExam | null>(null);
+  const [renaming, setRenaming] = useState<{ exam: OwnerExam; kind: "exam" | "exercise" } | null>(null);
   const [removingSection, setRemovingSection] = useState<Section | null>(null);
 
   // If the open tab was just deleted, show the first one that is left.
   const active = sections.find((section) => section.id === picked) ?? sections[0];
-  const uploadable = sections.filter((section) => section.kind !== "exams");
+  // Mock exams and Exercises only hold quizzes. Students print those themselves, so there are no PDFs to upload.
+  const uploadable = sections.filter((section) => section.kind !== "exams" && section.kind !== "exercises");
 
   const fileCounts: Record<string, number> = {};
   for (const file of files) fileCounts[file.sectionId] = (fileCounts[file.sectionId] ?? 0) + 1;
+  // The Mock exams tab counts its exams the way the other tabs count files.
+  for (const section of sections) if (section.kind === "exams") fileCounts[section.id] = exams.length;
+  // The Exercises tab holds PDFs and quizzes, so both count.
+  for (const section of sections) {
+    if (section.kind === "exercises") fileCounts[section.id] = (fileCounts[section.id] ?? 0) + quizzes.length;
+  }
+
+  // The Exercises tab: only quizzes, with the Add quiz button.
+  function renderQuizzes(empty: { title: string; message: string }) {
+    const x = o.exams;
+    return (
+      <>
+        <div className="flex items-center justify-between gap-4">
+          <p className="min-w-0 break-words text-small text-fg-secondary">
+            {x.quizHeading} · {plural(quizzes.length, x.countQuizOne, x.countQuiz)}
+          </p>
+          <button
+            type="button"
+            onClick={() => setAddingQuiz(true)}
+            className="pressable flex h-11 shrink-0 items-center justify-center gap-2 rounded-button bg-accent px-4 text-label text-fg-on-accent"
+          >
+            <Plus />
+            {x.addQuiz}
+          </button>
+        </div>
+
+        {quizzes.length === 0 && (
+          <EmptyState icon={<ClipboardList className="text-icon-accent" />} title={empty.title} message={empty.message} />
+        )}
+
+        {quizzes.length > 0 && (
+          <ul className="flex flex-col gap-4">
+            {quizzes.map((quiz, index) => (
+              <li key={quiz.id} className="animate-enter" style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}>
+                <div className="flex items-center gap-3 rounded-lg border border-line bg-surface p-4 min-[400px]:gap-4">
+                  <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-accent-subtle">
+                    <ClipboardList className="text-icon-accent" />
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span dir="auto" className="break-words text-headline">
+                      {quiz.title}
+                    </span>
+                    <span className="text-small text-fg-secondary">
+                      {plural(quiz.questionCount, en.quiz.metaPlainOne, en.quiz.metaPlain)}
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 items-center">
+                    <button
+                      type="button"
+                      onClick={() => setRenaming({ exam: quiz, kind: "exercise" })}
+                      aria-label={x.renameAria.replace("{title}", quiz.title)}
+                      className="pressable flex size-11 shrink-0 items-center justify-center rounded-button text-icon-secondary hover:bg-muted hover:text-icon"
+                    >
+                      <Edit />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeletingQuiz(quiz)}
+                      aria-label={x.deleteAria.replace("{title}", quiz.title)}
+                      className="pressable flex size-11 shrink-0 items-center justify-center rounded-button text-icon-secondary hover:bg-muted hover:text-icon"
+                    >
+                      <Trash />
+                    </button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </>
+    );
+  }
 
   // What one section shows. Built for any section, because while two tabs slide past each
   // other both of them are on screen.
@@ -53,8 +139,69 @@ export function CourseFiles({
     const empty = sectionEmpty(section);
 
     if (section.kind === "exams") {
-      return <EmptyState icon={<FileNotes className="text-icon-accent" />} title={empty.title} message={empty.message} />;
+      const x = o.exams;
+      return (
+        <>
+          <div className="flex items-center justify-between gap-4">
+            <p className="min-w-0 break-words text-small text-fg-secondary">
+              {x.heading} · {plural(exams.length, x.countOne, x.count)}
+            </p>
+            <button
+              type="button"
+              onClick={() => setAddingExam(true)}
+              className="pressable flex h-11 shrink-0 items-center justify-center gap-2 rounded-button bg-accent px-4 text-label text-fg-on-accent"
+            >
+              <Plus />
+              {x.add}
+            </button>
+          </div>
+
+          {exams.length === 0 ? (
+            <EmptyState icon={<ClipboardList className="text-icon-accent" />} title={empty.title} message={empty.message} />
+          ) : (
+            <ul className="flex flex-col gap-4">
+              {exams.map((exam, index) => (
+                <li key={exam.id} className="animate-enter" style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}>
+                  <div className="flex items-center gap-3 rounded-lg border border-line bg-surface p-4 min-[400px]:gap-4">
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-accent-subtle">
+                      <ClipboardList className="text-icon-accent" />
+                    </span>
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span dir="auto" className="break-words text-headline">
+                        {exam.title}
+                      </span>
+                      <span className="text-small text-fg-secondary">
+                        {(exam.questionCount === 1 ? x.metaOne : x.meta).replace("{questions}", String(exam.questionCount))}
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 items-center">
+                      <button
+                        type="button"
+                        onClick={() => setRenaming({ exam, kind: "exam" })}
+                        aria-label={x.renameAria.replace("{title}", exam.title)}
+                        className="pressable flex size-11 shrink-0 items-center justify-center rounded-button text-icon-secondary hover:bg-muted hover:text-icon"
+                      >
+                        <Edit />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeletingExam(exam)}
+                        aria-label={x.deleteAria.replace("{title}", exam.title)}
+                        className="pressable flex size-11 shrink-0 items-center justify-center rounded-button text-icon-secondary hover:bg-muted hover:text-icon"
+                      >
+                        <Trash />
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      );
     }
+
+    if (section.kind === "exercises") return renderQuizzes(empty);
 
     const list = files.filter((file) => file.sectionId === section.id);
     return (
@@ -211,6 +358,11 @@ export function CourseFiles({
       {deleting && active && (
         <DeleteFileDialog file={deleting} sectionLabel={sectionTitle(active)} onClose={() => setDeleting(null)} />
       )}
+      {addingExam && <AddExamSheet courseId={course.id} onClose={() => setAddingExam(false)} />}
+      {deletingExam && <DeleteExamDialog exam={deletingExam} onClose={() => setDeletingExam(null)} />}
+      {addingQuiz && <AddExamSheet courseId={course.id} kind="exercise" onClose={() => setAddingQuiz(false)} />}
+      {deletingQuiz && <DeleteExamDialog exam={deletingQuiz} kind="exercise" onClose={() => setDeletingQuiz(null)} />}
+      {renaming && <RenameExamSheet exam={renaming.exam} kind={renaming.kind} onClose={() => setRenaming(null)} />}
       {managing && (
         <SectionsSheet
           courseId={course.id}
